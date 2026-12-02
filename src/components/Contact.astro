@@ -9,31 +9,34 @@ const mailto = `mailto:${site.email}?subject=${encodeURIComponent("Проект"
     <div class="contact-grid">
       <div class="contact-main reveal">
         <h2>
-          Расскажите<br />
-          <em>о задаче.</em>
+          Обсудить<br />
+          <em>проект.</em>
         </h2>
         <p class="contact-lede">
-          Опишите в двух-трёх предложениях, что нужно сделать. Отвечу, подхожу ли
-          я и что будет на первом шаге.
+          Опишите задачу, сроки и ограничения. Отвечу по существу и предложу
+          первый шаг.
         </p>
         <a class="contact-mail" href={mailto}>
           {site.email}
           <span aria-hidden="true">↗</span>
         </a>
-        <p class="contact-note">Без анкет и брифов на сорок страниц.</p>
+        <p class="contact-note">Формат: проект или контракт.</p>
       </div>
 
       <aside class="contact-aside reveal">
-        <p class="contact-label mono-sm">Что помогает начать</p>
+        <p class="contact-label mono-sm">Для старта</p>
         <ul class="contact-list">
-          <li>Задача в одном абзаце</li>
-          <li>Сроки и бюджетный ориентир</li>
+          <li>Задача и контекст</li>
+          <li>Сроки и ограничения</li>
           <li>Ссылки на текущее, если есть</li>
         </ul>
 
         <div class="contact-links">
           <a href={site.github} target="_blank" rel="noopener noreferrer">
             GitHub <span aria-hidden="true">↗</span>
+          </a>
+          <a href={site.youtube} target="_blank" rel="noopener noreferrer">
+            YouTube <span aria-hidden="true">↗</span>
           </a>
           {site.telegram && (
             <a href={site.telegram} target="_blank" rel="noopener noreferrer">

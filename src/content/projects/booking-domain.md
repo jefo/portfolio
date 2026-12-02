@@ -1,6 +1,6 @@
 ---
 title: Booking SDK
-summary: "SDK записи на услуги: доступность, бронирование, отмена. 41 тест и защита от двойной записи в Postgres."
+summary: "DDD-ядро бронирования: агрегаты, слоты, отмена, защита от двойной записи; 8 тестов."
 category: domain
 kind: "SDK · домен"
 year: 2026
@@ -14,6 +14,7 @@ caseLabel: "документация"
 cover: "shots/booking-domain.svg"
 coverType: wide
 accent: green
+oss: true
 ---
 
 SDK для записи на услуги: `availability → book → cancel` и ничего лишнего.

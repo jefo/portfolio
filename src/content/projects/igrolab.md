@@ -1,6 +1,6 @@
 ---
 title: "ИгроЛаба"
-summary: "AI content operations: 99 страниц, QA-манифест и провенанс. Astro, Svelte, Python, LLM."
+summary: "AI content operations: 99 страниц, QA-манифест, провенанс; Astro, Svelte, Python, LLM."
 category: product
 kind: "AI content operations"
 year: 2026
@@ -14,6 +14,7 @@ coverType: wide
 accent: signal
 featured: false
 draft: false
+oss: false
 ---
 
 ## Что это

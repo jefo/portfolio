@@ -1,6 +1,6 @@
 ---
 title: "Realtime Kit"
-summary: "Real-time toolkit: ingest, SSE, UDF и Svelte-UI. 157 тестов."
+summary: "Real-time toolkit: ingest, SSE, UDF, Svelte-UI; 157 тестов."
 category: engine
 kind: "Open-source toolkit"
 year: 2026
@@ -14,6 +14,7 @@ cover: "shots/realtime-kit-terminal.png"
 coverType: wide
 accent: green
 draft: false
+oss: true
 ---
 
 ## Что это

@@ -1,6 +1,6 @@
 ---
 title: TG Paywall
-summary: "Платная подписка в Telegram: домен, оплата, доступ по заявке и отзыв по сроку. Пять адаптеров и Stars."
+summary: "Платная подписка: домен, платежи, доступ по join request, отзыв по сроку; 5 адаптеров + Stars."
 category: product
 kind: Fullstack-продукт
 year: 2026
@@ -12,6 +12,7 @@ repo: "https://github.com/jefo/sotajs/tree/main/examples/tg-paywall"
 caseUrl: "/cases/tg-paywall/"
 cover: "shots/tg-paywall/02-plans.jpg"
 accent: signal
+oss: true
 ---
 
 ## Задача

@@ -27,6 +27,7 @@ const projects = defineCollection({
     accent: z.enum(["signal", "blue", "green"]).default("signal"),
     featured: z.boolean().default(false),
     draft: z.boolean().default(false),
+    oss: z.boolean().default(false),
   }),
 });
 

@@ -1,6 +1,6 @@
 ---
 title: PersonaForge
-summary: "Движок, где сценарий — данные: FSM, ViewMap, формы и 52 теста."
+summary: "Движок сценариев: FSM, ViewMap, формы; 52 теста."
 category: engine
 kind: Движок
 year: 2026
@@ -12,6 +12,7 @@ repo: "https://github.com/jefo/persona-forge"
 caseUrl: "https://jefo.github.io/persona-forge/"
 cover: "shots/persona-forge.png"
 accent: blue
+oss: true
 ---
 
 Восемь инвариантов проверяют сценарий до запуска. Мультивыбор, условия, вложенные шаблоны и три бота-примера.
