@@ -1,7 +1,7 @@
 ---
 title: "Maximus Arena"
-summary: "Крипто-аналитика: SSE-шлюз подписок, UDF-мост к TradingView и 256 компонентов терминала."
-category: engine
+summary: "Fullstack-платформа крипто-аналитики: SSE-шлюз, UDF-мост к TradingView и 256 компонентов терминала."
+category: product
 kind: "Full-stack платформа"
 year: 2024
 order: 0
@@ -11,7 +11,7 @@ tests: "4 спеки"
 cover: "shots/maximus-arena.png"
 coverType: wide
 accent: blue
-featured: false
+featured: true
 ---
 
 ## Задача

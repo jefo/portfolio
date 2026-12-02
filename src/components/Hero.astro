@@ -6,16 +6,18 @@ import { site } from "../data/site";
   <div class="wrap hero-grid">
     <div class="hero-main">
       <h1 class="hero-title">
-        <span class="hero-line" style="--d: 40ms">Боты,</span>
-        <span class="hero-line" style="--d: 120ms">которые не бросают</span>
-        <span class="hero-line" style="--d: 200ms">диалог</span>
-        <span class="hero-line" style="--d: 280ms">на полпути.</span>
+        <span class="hero-line" style="--d: 40ms">Продукты,</span>
+        <span class="hero-line" style="--d: 110ms">которые доходят</span>
+        <span class="hero-line" style="--d: 180ms">до релиза</span>
+        <span class="hero-line" style="--d: 250ms">и не дорожают</span>
+        <span class="hero-line" style="--d: 320ms">в поддержке.</span>
       </h1>
 
       <div class="hero-foot">
         <p class="hero-lede">
-          Telegram-боты, AI-автоматизация и небольшие сервисы.
-          От сценария и прототипа до тестов и запуска.
+          Fullstack-разработка: собираю требования, проектирую архитектуру,
+          пишу код, делаю демо и довожу до продакшена. Node.js, TypeScript,
+          React, PostgreSQL.
         </p>
         <div class="hero-actions">
           <a class="hero-mail" href={`mailto:${site.email}`}>
@@ -33,22 +35,22 @@ import { site } from "../data/site";
         {site.availability}
       </p>
 
-      <div class="flow-panel" aria-label="Пример сценария: запись на приём">
+      <div class="flow-panel" aria-label="Этапы работы над продуктом">
         <div class="flow-head">
-          <span>flow / appointment</span>
+          <span>delivery / product</span>
           <span>demo</span>
         </div>
         <ol class="flow">
-          <li class="done"><span class="flow-num">01</span> index</li>
-          <li class="done"><span class="flow-num">02</span> service</li>
-          <li class="active"><span class="flow-num">03</span> name</li>
-          <li><span class="flow-num">04</span> phone</li>
-          <li><span class="flow-num">05</span> confirm</li>
-          <li><span class="flow-num">06</span> done</li>
+          <li class="done"><span class="flow-num">01</span> brief</li>
+          <li class="done"><span class="flow-num">02</span> architecture</li>
+          <li class="active"><span class="flow-num">03</span> build</li>
+          <li><span class="flow-num">04</span> demo</li>
+          <li><span class="flow-num">05</span> release</li>
+          <li><span class="flow-num">06</span> feedback</li>
         </ol>
         <div class="flow-foot">
-          <span>nextState</span>
-          <span>→ phone</span>
+          <span>stage</span>
+          <span>→ demo</span>
         </div>
       </div>
 
@@ -64,7 +66,8 @@ import { site } from "../data/site";
       </dl>
 
       <p class="aside-note">
-        Пишите, если нужен бот, интеграция или разбор существующего.
+        Пишите, если нужен продукт под ключ, интеграция или разбор
+        существующего.
       </p>
     </aside>
   </div>
@@ -89,7 +92,7 @@ import { site } from "../data/site";
     line-height: 0.93;
     letter-spacing: -0.048em;
     font-weight: 520;
-    max-width: 13ch;
+    max-width: 16ch;
   }
 
   .hero-foot {

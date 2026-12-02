@@ -1,0 +1,105 @@
+---
+import { ownership } from "../data/site";
+---
+
+<section id="ownership" class="section">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <h2>Ownership</h2>
+      <p class="section-note">Не «сделал фичу».<br />Довёл продукт до поддержки.</p>
+    </div>
+
+    <div class="ownership-intro reveal">
+      <p>
+        Беру продукт целиком: требования, архитектура, код, релиз, поддержка.
+        Отвечаю не за тикет, а за то, чтобы продукт вышел вовремя и не дорожал
+        в развитии.
+      </p>
+    </div>
+
+    <ol class="ownership-grid">
+      {ownership.map((item) => (
+        <li class="ownership-card reveal">
+          <span class="ownership-num mono-sm">{item.num}</span>
+          <h3>{item.title}</h3>
+          <p>{item.text}</p>
+          <span class="ownership-proof">{item.proof}</span>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>
+
+<style>
+  .ownership-intro {
+    max-width: 62ch;
+    margin-bottom: 28px;
+    color: var(--muted);
+    font-size: 16.5px;
+    line-height: 1.5;
+  }
+
+  .ownership-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    background: var(--line);
+    border: 1px solid var(--line);
+  }
+
+  .ownership-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 220px;
+    padding: 22px 20px 24px;
+    background: var(--paper);
+  }
+
+  .ownership-num {
+    color: var(--signal-text);
+  }
+
+  .ownership-card h3 {
+    font-family: var(--serif);
+    font-size: clamp(24px, 2.4vw, 32px);
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    font-weight: 500;
+  }
+
+  .ownership-card p {
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  .ownership-proof {
+    margin-top: auto;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.4;
+    letter-spacing: 0.04em;
+    color: var(--ink-2);
+  }
+
+  @media (max-width: 980px) {
+    .ownership-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 560px) {
+    .ownership-grid {
+      grid-template-columns: 1fr;
+    }
+    .ownership-card {
+      min-height: 0;
+    }
+  }
+</style>

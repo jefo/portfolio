@@ -15,7 +15,7 @@ const cover = data.cover ? `${base}${data.cover.replace(/^\//, "")}` : null;
 const caseHref = data.caseUrl?.startsWith("/")
   ? `${base}${data.caseUrl.replace(/^\//, "")}`
   : data.caseUrl;
-const categoryLabel = data.category === "bot" ? "Бот" : data.category === "engine" ? "Движок" : "Домен";
+const categoryLabel = data.category === "product" ? "Продукт" : data.category === "engine" ? "Движок" : "Домен";
 ---
 
 <article
@@ -68,7 +68,7 @@ const categoryLabel = data.category === "bot" ? "Бот" : data.category === "en
       {data.repo && (
         <a href={data.repo} target="_blank" rel="noopener noreferrer">код <span aria-hidden="true">↗</span></a>
       )}
-      {caseHref && <a href={caseHref}>разбор <span aria-hidden="true">↗</span></a>}
+      {caseHref && <a href={caseHref}>{data.caseLabel} <span aria-hidden="true">↗</span></a>}
       {!data.repo && !data.caseUrl && <span class="project-closed">код закрыт</span>}
     </div>
   </div>

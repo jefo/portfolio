@@ -1,10 +1,10 @@
 ---
 title: PersonaForge
-summary: "Экспериментальный движок, где сценарий бота — данные: FSM, ViewMap, форма, 52 теста."
+summary: "Движок, где сценарий — данные: FSM, ViewMap, формы и 52 теста."
 category: engine
 kind: Движок
 year: 2026
-order: 3
+order: 5
 status: "SDK · 52 теста"
 stack: ["TypeScript", "Bun", "Zod"]
 tests: "52 теста"

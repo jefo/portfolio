@@ -1,7 +1,7 @@
 ---
 title: "ИгроЛаба"
-summary: "Контент-процесс для экспертного сайта: сбор, проверка, аналитические записки, сценарии, тексты. 225F — 52/52; 9950X — материал остановлен."
-category: engine
+summary: "AI content operations: 99 страниц, QA-манифест и провенанс. Astro, Svelte, Python, LLM."
+category: product
 kind: "AI content operations"
 year: 2026
 order: 2

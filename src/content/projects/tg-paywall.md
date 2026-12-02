@@ -1,10 +1,10 @@
 ---
 title: TG Paywall
-summary: "Платная подписка на Telegram-канал: оплата, доступ по заявке и отзыв по сроку. Пять адаптеров и Stars."
-category: bot
-kind: Paywall-инфраструктура
+summary: "Платная подписка в Telegram: домен, оплата, доступ по заявке и отзыв по сроку. Пять адаптеров и Stars."
+category: product
+kind: Fullstack-продукт
 year: 2026
-order: 1.5
+order: 1
 status: "open source · 4 доменных теста"
 stack: ["TypeScript", "Bun", "grammY", "SQLite / Postgres"]
 tests: "4 теста"

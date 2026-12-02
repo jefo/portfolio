@@ -8,7 +8,7 @@ const projects = (await getCollection("projects", ({ data }) => !data.draft)).so
 
 const filters = [
   { id: "all", label: "Все" },
-  { id: "bot", label: "Боты" },
+  { id: "product", label: "Продукты" },
   { id: "engine", label: "Движки" },
   { id: "domain", label: "Домен" },
 ];
@@ -18,7 +18,7 @@ const counts = projects.reduce(
     acc[project.data.category] += 1;
     return acc;
   },
-  { bot: 0, engine: 0, domain: 0 } as Record<string, number>,
+  { product: 0, engine: 0, domain: 0 } as Record<string, number>,
 );
 ---
 
@@ -34,9 +34,8 @@ const counts = projects.reduce(
 
     <div class="projects-intro reveal">
       <p>
-        Боты, движки, paywall-инфраструктура и один коммерческий терминал. В
-        карточках — только то, что можно проверить: сценарий, стек, тесты и
-        границы.
+        Продукты, движки и инфраструктура. В карточках — только то, что можно
+        проверить: задача, стек, тесты и границы.
       </p>
       <div class="filter-bar" role="group" aria-label="Фильтр проектов">
         {filters.map((filter, index) => (

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" width="1600" height="1000" role="img" aria-label="Booking SDK 0.3.0 — 41 тест, 0 падений, Postgres">
+  <rect width="1600" height="1000" fill="#15161c"/>
+  <rect x="1" y="1" width="1598" height="998" fill="none" stroke="#2a2c36" stroke-width="2"/>
+  <rect x="0" y="0" width="8" height="1000" fill="#5b4bdb"/>
+
+  <text x="80" y="112" font-family="system-ui, -apple-system, sans-serif" font-size="54" font-weight="700" fill="#faf9f5">Booking SDK</text>
+  <text x="80" y="160" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="26" fill="#a79bff">v0.3.0</text>
+  <text x="1520" y="112" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="22" fill="#7a7b85">SotaJS · DDD</text>
+
+  <rect x="80" y="216" width="1440" height="566" rx="10" fill="#0f1014" stroke="#2a2c36"/>
+  <circle cx="120" cy="254" r="7" fill="#5b4bdb"/>
+  <circle cx="146" cy="254" r="7" fill="#7a7b85"/>
+  <circle cx="172" cy="254" r="7" fill="#2a2c36"/>
+
+  <text x="120" y="326" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="28" fill="#7a7b85">$ bun test ./tests</text>
+  <text x="120" y="398" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="34" fill="#a79bff">41 pass</text>
+  <text x="120" y="448" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="34" fill="#faf9f5">0 fail</text>
+  <text x="120" y="498" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="26" fill="#7a7b85">194 expect() calls</text>
+
+  <line x1="120" y1="548" x2="1480" y2="548" stroke="#2a2c36"/>
+  <text x="120" y="602" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="24" fill="#7a7b85">memory · postgres · 10 процессов</text>
+  <text x="120" y="652" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="24" fill="#a79bff">EXCLUDE USING gist · advisory lock</text>
+  <text x="120" y="702" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="24" fill="#7a7b85">requestId · DST · instant</text>
+
+  <line x1="80" y1="822" x2="1520" y2="822" stroke="#2a2c36"/>
+  <text x="80" y="882" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="22" fill="#7a7b85">availability → book → cancel</text>
+  <text x="1520" y="882" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="22" fill="#7a7b85">jefo.github.io/booking-domain</text>
+</svg>

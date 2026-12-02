@@ -1,7 +1,7 @@
 ---
 title: "Название проекта"
 summary: "Одно предложение: что делает проект и чем он интересен. До 120 символов."
-category: bot
+category: product
 kind: "Telegram-бот"
 year: 2026
 order: 99
