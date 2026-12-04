@@ -1,0 +1,963 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import Header from "../../components/Header.astro";
+import Footer from "../../components/Footer.astro";
+import { site } from "../../data/site";
+
+const base = import.meta.env.BASE_URL;
+const img = (name: string) => `${base}shots/${name}`;
+const demo = "https://144-31-81-253.sslip.io/b/happy-tail";
+const mailto = `mailto:${site.email}?subject=${encodeURIComponent("Groom Engine: похожий продукт")}`;
+
+const value = [
+  {
+    n: "01",
+    title: "Своя ссылка-приложение",
+    text: "Имя, логотип, цвет, фото и иконка на домашнем экране. Без App Store, установки и регистрации.",
+  },
+  {
+    n: "02",
+    title: "Запись за пять шагов",
+    text: "Питомец → услуга → допы → время → подтверждение. Цена и длительность точные, под размер и шерсть.",
+  },
+  {
+    n: "03",
+    title: "Кабинет владельца",
+    text: "Записи, услуги, график, закрытые дни, настройки. Вход по пину — без почты, пароля и обучения.",
+  },
+  {
+    n: "04",
+    title: "Один код — много салонов",
+    text: "Новый салон получает свою ссылку и бренд без отдельного запуска. В демо-базе — 105 салонов.",
+  },
+];
+
+const numbers = [
+  { value: "2", label: "дня", note: "до рабочего пилота" },
+  { value: "6", label: "демо", note: "с брендами салонов" },
+  { value: "105", label: "салонов", note: "в демо-базе" },
+  { value: "1", label: "человек", note: "продукт, дизайн, код, деплой" },
+];
+
+const steps = [
+  {
+    n: "01",
+    title: "Мета-промпты",
+    text: "Кто пользователь, что видит на каждом шаге, какие состояния и запреты. Решения фиксируются до кода.",
+  },
+  {
+    n: "02",
+    title: "Спеки",
+    text: "Клиент, кабинет, данные, сценарии. Не «сделай красиво», а проверяемая инструкция для реализации.",
+  },
+  {
+    n: "03",
+    title: "Продукт",
+    text: "Код, дизайн, деплой и демо-данные. Один человек отвечает за путь целиком, а не за отдельный экран.",
+  },
+];
+
+const limits = [
+  {
+    title: "Одно демо-хранилище",
+    text: "Один сервер, без внешней базы. Для пилота хватает, для потока клиентов — нет.",
+  },
+  {
+    title: "Нет напоминаний клиенту",
+    text: "Подтверждение и запись живут в приложении. SMS и push-напоминаний пока нет.",
+  },
+  {
+    title: "Нет клиентских аккаунтов",
+    text: "История визитов и повторная запись в один тап — следующий шаг, не текущая версия.",
+  },
+  {
+    title: "AI-модуль выключен",
+    text: "В пилоте его нет. Это следующий этап, не текущая версия.",
+  },
+];
+---
+
+<BaseLayout
+  title="Groom Engine — кейс: запись без звонка, пилот за два дня"
+  description="Клиентское PWA и кабинет владельца для груминг-салонов: запись без звонка, точная цена, живые окна. Один человек, AI-first, рабочий пилот за два дня."
+>
+  <Header />
+
+  <main id="main">
+    <article class="groom">
+      <header class="groom-hero">
+        <div class="wrap groom-hero-inner">
+          <a class="groom-back mono" href={`${base}#projects`}>
+            <span aria-hidden="true">←</span> все проекты
+          </a>
+
+          <div class="groom-kicker mono">
+            <span>Кейс / Локальный бизнес</span>
+            <span>2026</span>
+          </div>
+
+          <h1 class="groom-title">Запись, которая не ждёт свободных рук.</h1>
+
+          <p class="groom-lede">
+            Groom Engine — клиентское приложение по ссылке и кабинет владельца для груминг-салонов.
+            Клиент видит услуги, точную цену и свободные окна и записывается сам.
+            Владелец управляет записями, услугами и графиком. Рабочий пилот —
+            за два дня, одним человеком.
+          </p>
+
+          <dl class="groom-meta">
+            <div>
+              <dt>Роль</dt>
+              <dd>Продукт, дизайн, фронтенд, бэкенд, деплой</dd>
+            </div>
+            <div>
+              <dt>Подход</dt>
+              <dd>AI-first: мета-промпты → спеки → код</dd>
+            </div>
+            <div>
+              <dt>Срок</dt>
+              <dd>2 дня до рабочего пилота</dd>
+            </div>
+            <div>
+              <dt>Статус</dt>
+              <dd>Live · 6 брендовых демо</dd>
+            </div>
+          </dl>
+
+          <div class="groom-actions">
+            <a class="groom-button" href={demo} target="_blank" rel="noopener noreferrer">
+              Открыть демо <span aria-hidden="true">↗</span>
+            </a>
+            <a class="groom-text-link mono" href={mailto}>
+              обсудить похожий продукт <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </div>
+      </header>
+
+      <div class="groom-hero-shot">
+        <div class="wrap">
+          <div class="device-row">
+            <figure class="device device-side">
+              <img
+                src={img("groom-welcome.webp")}
+                alt="Первый экран Happy Tail: фото салона, название и кнопка «Первый визит»"
+                width="1170"
+                height="2532"
+                loading="eager"
+                decoding="async"
+              />
+            </figure>
+            <figure class="device device-main">
+              <img
+                src={img("groom-services.webp")}
+                alt="Экран выбора услуги: цена и длительность под размер питомца"
+                width="1170"
+                height="2532"
+                loading="eager"
+                decoding="async"
+              />
+            </figure>
+            <figure class="device device-side">
+              <img
+                src={img("groom-success.webp")}
+                alt="Экран успешной записи: подтверждение времени и питомца"
+                width="1170"
+                height="2532"
+                loading="lazy"
+                decoding="async"
+              />
+            </figure>
+          </div>
+          <p class="device-caption mono">
+            Happy Tail — демо-салон, не клиент. Интерфейс собран под реальный бренд салона.
+          </p>
+        </div>
+      </div>
+
+      <section class="groom-section wrap" aria-labelledby="task">
+        <div class="groom-section-head">
+          <p class="mono groom-label">01 / задача</p>
+          <h2 id="task">Телефон звонит, когда руки заняты.</h2>
+        </div>
+
+        <div class="task-grid">
+          <blockquote class="task-quote">
+            «Сколько стоит йорк? А на завтра есть окно?»
+          </blockquote>
+
+          <div class="task-copy">
+            <p>
+              Груминг — это два-три часа с животным в руках. В это время клиент
+              пишет «сколько стоит?», звонит или уходит к тому, кто отвечает
+              быстрее. Мастер не может одновременно держать собаку и вести
+              переписку.
+            </p>
+            <p>
+              Сайт-визитка рассказывает, но не записывает. Карточка в 2ГИС ведёт
+              на телефон. Клиент не видит цену и свободное время — и не
+              записывается вовсе.
+            </p>
+            <p>
+              Нужен был инструмент, который выглядит как приложение самого
+              салона и закрывает путь от «сколько стоит» до «записан» без
+              переписки.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="groom-section groom-section-tint" aria-labelledby="value">
+        <div class="wrap">
+          <div class="groom-section-head">
+            <p class="mono groom-label">02 / продукт</p>
+            <h2 id="value">Что получил салон.</h2>
+          </div>
+
+          <div class="value-grid">
+            {value.map((item) => (
+              <article class="value-card">
+                <p class="value-num mono">{item.n}</p>
+                <h3>{item.title}</h3>
+                <p>{item.text}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section class="groom-section wrap" aria-labelledby="result">
+        <div class="groom-section-head">
+          <p class="mono groom-label">03 / результат</p>
+          <h2 id="result">Два дня. Не презентация — работающая ссылка.</h2>
+        </div>
+
+        <div class="numbers">
+          {numbers.map((number) => (
+            <div class="number">
+              <p class="number-value">{number.value}</p>
+              <p class="number-label">{number.label}</p>
+              <p class="number-note mono">{number.note}</p>
+            </div>
+          ))}
+        </div>
+
+        <p class="result-note">
+          Проверяемо: <a href={demo} target="_blank" rel="noopener noreferrer">живое демо Happy Tail</a>
+          и кабинет владельца по пину салона. Это пилот: шесть брендовых демо
+          собраны на реальных данных.
+        </p>
+      </section>
+
+      <section class="groom-section groom-section-ink" aria-labelledby="method">
+        <div class="wrap">
+          <div class="groom-section-head">
+            <p class="mono groom-label">04 / AI-first</p>
+            <h2 id="method">Два дня — это не «быстро накидал».</h2>
+          </div>
+
+          <div class="method-grid">
+            <div class="method-copy">
+              <p>
+                Сначала — мета-промпты: кто пользователь, что он видит на каждом
+                шаге, какие состояния и запреты. Потом — спеки на клиент и
+                кабинет. Потом — реализация.
+              </p>
+              <p>
+                Дизайн — Kimi Design по моим промптам и правкам, не готовый
+                шаблон. AI-first здесь не про «нейросеть написала код». Про то,
+                что решения зафиксированы до кода: пользователь, сценарий,
+                состояния, границы.
+              </p>
+              <p>
+                Поэтому за два дня получился не экран, а продукт с кабинетом,
+                брендами салонов и деплоем. Каждый шаг оставляет артефакт:
+                промпт, спеку, экран, работающую ссылку.
+              </p>
+            </div>
+
+            <ol class="method-steps">
+              {steps.map((step) => (
+                <li>
+                  <span class="method-num mono">{step.n}</span>
+                  <h3>{step.title}</h3>
+                  <p>{step.text}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <section class="groom-section groom-section-tint" aria-labelledby="screens">
+        <div class="wrap">
+          <div class="groom-section-head">
+            <p class="mono groom-label">05 / экраны</p>
+            <h2 id="screens">Клиент и владелец. Два интерфейса, один продукт.</h2>
+          </div>
+
+          <div class="screen-grid">
+            <figure class="screen">
+              <img
+                src={img("groom-pet.webp")}
+                alt="Экран питомца: вид, размер и тип шерсти"
+                width="1170"
+                height="2532"
+                loading="lazy"
+                decoding="async"
+              />
+              <figcaption>
+                <span class="mono">01</span>
+                Питомец: вид, размер, шерсть. От этого зависят цена и время.
+              </figcaption>
+            </figure>
+
+            <figure class="screen">
+              <img
+                src={img("groom-time.webp")}
+                alt="Экран выбора времени: свободные окна на день"
+                width="1170"
+                height="2532"
+                loading="lazy"
+                decoding="async"
+              />
+              <figcaption>
+                <span class="mono">02</span>
+                Свободные окна: занятые не показываются.
+              </figcaption>
+            </figure>
+
+            <figure class="screen">
+              <img
+                src={img("groom-confirm.webp")}
+                alt="Экран подтверждения записи: цена, мастер и правила"
+                width="1170"
+                height="2532"
+                loading="lazy"
+                decoding="async"
+              />
+              <figcaption>
+                <span class="mono">03</span>
+                Подтверждение: цена, мастер и правила — до кнопки.
+              </figcaption>
+            </figure>
+
+            <figure class="screen screen-wide">
+              <img
+                src={img("groom-admin.webp")}
+                alt="Кабинет владельца Happy Tail: записи на сегодня, выручка и отмены"
+                width="2880"
+                height="2000"
+                loading="lazy"
+                decoding="async"
+              />
+              <figcaption>
+                <span class="mono">04</span>
+                Кабинет: записи, выручка, отмены. Без таблиц и обучения.
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="groom-section wrap" aria-labelledby="limits">
+        <div class="groom-section-head">
+          <p class="mono groom-label">06 / границы</p>
+          <h2 id="limits">Что здесь ещё не так.</h2>
+        </div>
+
+        <div class="limit-grid">
+          {limits.map((limit) => (
+            <article class="limit">
+              <h3>{limit.title}</h3>
+              <p>{limit.text}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section class="groom-cta">
+        <div class="wrap groom-cta-inner">
+          <div>
+            <p class="mono groom-label">Дальше</p>
+            <h2>Нужен такой же продукт под свою нишу?</h2>
+          </div>
+          <div class="groom-cta-actions">
+            <a class="groom-button groom-button-light" href={mailto}>
+              Написать <span aria-hidden="true">↗</span>
+            </a>
+            <a class="groom-text-link mono" href={demo} target="_blank" rel="noopener noreferrer">
+              открыть демо <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </div>
+      </section>
+    </article>
+  </main>
+
+  <Footer />
+</BaseLayout>
+
+<style>
+  .groom-hero {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .groom-hero-inner {
+    padding-block: clamp(28px, 4vw, 56px) clamp(40px, 6vw, 76px);
+  }
+
+  .groom-back {
+    display: inline-flex;
+    gap: 8px;
+    margin-bottom: clamp(40px, 6vw, 72px);
+    color: var(--muted);
+    transition: color 160ms var(--ease);
+  }
+
+  .groom-back:hover {
+    color: var(--signal-text);
+  }
+
+  .groom-kicker {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+    color: var(--faint);
+  }
+
+  .groom-title {
+    max-width: 13ch;
+    margin-top: clamp(26px, 4vw, 44px);
+    font-family: var(--serif);
+    font-size: clamp(48px, 8vw, 108px);
+    font-weight: 500;
+    line-height: 0.92;
+    letter-spacing: -0.05em;
+  }
+
+  .groom-lede {
+    max-width: 60ch;
+    margin-top: clamp(26px, 3.5vw, 40px);
+    color: var(--ink-2);
+    font-size: clamp(17px, 1.7vw, 21px);
+    line-height: 1.45;
+  }
+
+  .groom-meta {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-top: clamp(40px, 5vw, 64px);
+    border-top: 1px solid var(--line);
+  }
+
+  .groom-meta div {
+    padding: 14px 18px 0;
+    border-left: 1px solid var(--line);
+  }
+
+  .groom-meta div:first-child {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .groom-meta dt {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+
+  .groom-meta dd {
+    margin-top: 6px;
+    color: var(--ink-2);
+    font-size: 14px;
+    line-height: 1.4;
+  }
+
+  .groom-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px 28px;
+    margin-top: 30px;
+  }
+
+  .groom-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 13px 18px;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    transition: background 180ms var(--ease), color 180ms var(--ease);
+  }
+
+  .groom-button:hover {
+    background: var(--signal-text);
+    color: var(--paper);
+  }
+
+  .groom-text-link {
+    color: var(--muted);
+    transition: color 160ms var(--ease);
+  }
+
+  .groom-text-link:hover {
+    color: var(--signal-text);
+  }
+
+  .groom-hero-shot {
+    padding-block: clamp(36px, 5vw, 64px);
+    background: var(--paper-2);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .device-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: end;
+    gap: clamp(10px, 2vw, 28px);
+    max-width: 980px;
+    margin-inline: auto;
+  }
+
+  .device img {
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--ink);
+    background: var(--paper);
+    box-shadow: 0 30px 60px -40px rgb(44 34 30 / 0.45);
+  }
+
+  .device-side {
+    margin-bottom: 18px;
+  }
+
+  .device-caption {
+    margin-top: 20px;
+    text-align: center;
+    color: var(--muted);
+  }
+
+  .groom-section {
+    padding-block: clamp(64px, 9vw, 124px);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .groom-section-tint {
+    background: var(--paper-2);
+  }
+
+  .groom-section-ink {
+    background: var(--ink);
+    color: var(--paper);
+    border-bottom: 0;
+  }
+
+  .groom-section-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 20px 48px;
+    margin-bottom: clamp(36px, 5vw, 64px);
+  }
+
+  .groom-label {
+    grid-column: 1 / -1;
+    padding-bottom: 12px;
+    border-bottom: 1px solid currentColor;
+    color: var(--faint);
+  }
+
+  .groom-section-ink .groom-label {
+    color: oklch(0.64 0.01 82);
+    border-color: oklch(0.33 0.012 75);
+  }
+
+  .groom-section-head h2 {
+    max-width: 24ch;
+    font-family: var(--serif);
+    font-size: clamp(34px, 6.4vw, 68px);
+    font-weight: 500;
+    line-height: 0.96;
+    letter-spacing: -0.045em;
+  }
+
+  .task-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: clamp(36px, 6vw, 90px);
+    align-items: start;
+  }
+
+  .task-quote {
+    max-width: 20ch;
+    font-family: var(--serif);
+    font-size: clamp(28px, 3.4vw, 44px);
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+  }
+
+  .task-copy {
+    display: grid;
+    gap: 16px;
+    max-width: 54ch;
+    color: var(--muted);
+    font-size: 16.5px;
+    line-height: 1.55;
+  }
+
+  .value-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-top: 1px solid var(--line);
+    border-left: 1px solid var(--line);
+  }
+
+  .value-card {
+    padding: clamp(22px, 3vw, 34px);
+    background: var(--paper);
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .value-num {
+    color: var(--signal-text);
+  }
+
+  .value-card h3 {
+    margin-top: 28px;
+    font-family: var(--serif);
+    font-size: clamp(23px, 2.4vw, 30px);
+    font-weight: 500;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+  }
+
+  .value-card p:last-child {
+    max-width: 42ch;
+    margin-top: 10px;
+    color: var(--muted);
+    font-size: 15.5px;
+    line-height: 1.5;
+  }
+
+  .numbers {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .number {
+    padding: 24px 20px 22px;
+    border-left: 1px solid var(--line);
+  }
+
+  .number:first-child {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .number-value {
+    font-family: var(--serif);
+    font-size: clamp(44px, 6vw, 76px);
+    font-weight: 500;
+    line-height: 0.9;
+    letter-spacing: -0.05em;
+    color: var(--signal-text);
+  }
+
+  .number-label {
+    margin-top: 12px;
+    color: var(--ink-2);
+    font-size: 15px;
+  }
+
+  .number-note {
+    margin-top: 4px;
+    color: var(--faint);
+  }
+
+  .result-note {
+    max-width: 62ch;
+    margin-top: 24px;
+    color: var(--muted);
+    font-size: 16px;
+    line-height: 1.55;
+  }
+
+  .result-note a {
+    color: var(--signal-text);
+    text-decoration: underline;
+    text-decoration-color: var(--line-strong);
+    text-underline-offset: 3px;
+  }
+
+  .method-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+    gap: clamp(36px, 6vw, 90px);
+    align-items: start;
+  }
+
+  .method-copy {
+    display: grid;
+    gap: 16px;
+    max-width: 54ch;
+    color: oklch(0.78 0.012 82);
+    font-size: 16.5px;
+    line-height: 1.55;
+  }
+
+  .method-copy p:first-child {
+    color: var(--paper);
+  }
+
+  .method-steps {
+    display: grid;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid oklch(0.33 0.012 75);
+  }
+
+  .method-steps li {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 4px 18px;
+    padding: 18px 0;
+    border-bottom: 1px solid oklch(0.33 0.012 75);
+  }
+
+  .method-num {
+    grid-row: 1 / 3;
+    color: oklch(0.64 0.01 82);
+  }
+
+  .method-steps h3 {
+    font-family: var(--serif);
+    font-size: 23px;
+    font-weight: 500;
+    line-height: 1.1;
+  }
+
+  .method-steps p {
+    color: oklch(0.72 0.012 82);
+    font-size: 14.5px;
+    line-height: 1.5;
+  }
+
+  .screen-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(20px, 3vw, 40px);
+    align-items: start;
+  }
+
+  .screen {
+    display: grid;
+    gap: 12px;
+  }
+
+  .screen img {
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--line-strong);
+    background: var(--paper);
+  }
+
+  .screen figcaption {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+
+  .screen figcaption .mono {
+    color: var(--signal-text);
+    margin-right: 8px;
+  }
+
+  .screen-wide {
+    grid-column: 1 / -1;
+    margin-top: 12px;
+  }
+
+  .screen-wide img {
+    border-color: var(--ink);
+  }
+
+  .limit-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 24px 32px;
+  }
+
+  .limit {
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+  }
+
+  .limit h3 {
+    font-family: var(--serif);
+    font-size: 21px;
+    font-weight: 500;
+    line-height: 1.1;
+  }
+
+  .limit p {
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 14.5px;
+    line-height: 1.5;
+  }
+
+  .groom-cta {
+    background: var(--signal);
+    color: var(--signal-ink);
+  }
+
+  .groom-cta-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 28px;
+    padding-block: clamp(56px, 8vw, 96px);
+  }
+
+  .groom-cta h2 {
+    max-width: 20ch;
+    margin-top: 18px;
+    font-family: var(--serif);
+    font-size: clamp(32px, 5vw, 58px);
+    font-weight: 500;
+    line-height: 0.98;
+    letter-spacing: -0.04em;
+  }
+
+  .groom-cta .groom-label {
+    color: oklch(0.92 0.04 55);
+    border-color: oklch(0.72 0.12 40);
+  }
+
+  .groom-cta-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px 28px;
+  }
+
+  .groom-button-light {
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  .groom-button-light:hover {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  .groom-cta .groom-text-link {
+    color: oklch(0.95 0.02 70);
+  }
+
+  .groom-cta .groom-text-link:hover {
+    color: var(--paper);
+  }
+
+  @media (max-width: 900px) {
+    .groom-meta {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .groom-meta div:nth-child(3) {
+      padding-left: 0;
+      border-left: 0;
+    }
+
+    .groom-meta div:nth-child(n + 3) {
+      margin-top: 14px;
+    }
+
+    .task-grid,
+    .method-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .value-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .numbers {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .number:nth-child(3) {
+      padding-left: 0;
+      border-left: 0;
+    }
+
+    .number:nth-child(n + 3) {
+      border-top: 1px solid var(--line);
+    }
+
+    .limit-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 640px) {
+    .groom-title {
+      max-width: 12ch;
+    }
+
+    .groom-meta {
+      grid-template-columns: 1fr;
+    }
+
+    .groom-meta div {
+      padding: 12px 0 0;
+      border-left: 0;
+    }
+
+    .groom-meta div + div {
+      margin-top: 12px;
+    }
+
+    .device-row {
+      gap: 8px;
+    }
+
+    .device-side {
+      margin-bottom: 10px;
+    }
+
+    .screen-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .screen-wide {
+      grid-column: auto;
+    }
+
+    .limit-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .groom-cta-inner {
+      align-items: start;
+    }
+  }
+</style>
