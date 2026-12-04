@@ -54,6 +54,7 @@ const categoryLabel = data.category === "product" ? "Продукт" : data.cate
       </div>
 
       <h3 class="project-title">{data.title}</h3>
+      <p class="project-value-label mono">ценность</p>
       <p class="project-summary">{data.summary}</p>
 
       <ul class="project-stack" aria-label="Стек">
@@ -63,7 +64,7 @@ const categoryLabel = data.category === "product" ? "Продукт" : data.cate
   </a>
 
   <div class="project-foot">
-    <span>{data.tests ?? data.status}</span>
+    <span>{data.effort ? `трудозатраты · ${data.effort}` : (data.tests ?? data.status)}</span>
     <div class="project-links">
       {data.repo && (
         <a href={data.repo} target="_blank" rel="noopener noreferrer">код <span aria-hidden="true">↗</span></a>
@@ -249,8 +250,13 @@ const categoryLabel = data.category === "product" ? "Продукт" : data.cate
     font-weight: 500;
   }
 
+  .project-value-label {
+    margin-top: 18px;
+    color: var(--faint);
+  }
+
   .project-summary {
-    margin-top: 12px;
+    margin-top: 6px;
     max-width: 46ch;
     color: var(--muted);
     font-size: 15.5px;

@@ -1,11 +1,12 @@
 ---
 title: "Groom Engine"
-summary: "PWA-запись и кабинет владельца для груминг-салонов: пилот за 2 дня, 6 брендовых демо."
+summary: "Салон перестаёт ждать звонка: клиент записывается сам, владелец видит записи."
 category: product
 kind: "PWA · запись"
 year: 2026
 order: 1
 status: "Пилот · 2 дня"
+effort: "2 дня · 1 человек"
 stack: ["SvelteKit", "TypeScript", "Tailwind", "PWA"]
 tests: "2 дня · 6 демо"
 caseUrl: "/cases/groom-engine/"

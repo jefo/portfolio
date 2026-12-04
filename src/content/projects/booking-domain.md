@@ -1,11 +1,12 @@
 ---
 title: Booking SDK
-summary: "DDD-ядро бронирования: агрегаты, слоты, отмена, защита от двойной записи; 8 тестов."
+summary: "Запись без двойных броней: availability → book → cancel."
 category: domain
 kind: "SDK · домен"
 year: 2026
 order: 6
 status: "0.3.0 · 41 тест"
+effort: "41 тест"
 stack: ["TypeScript", "Bun", "Zod", "SotaJS", "PostgreSQL"]
 tests: "41 тест"
 repo: "https://github.com/jefo/booking-domain"

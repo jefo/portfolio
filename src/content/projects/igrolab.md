@@ -1,11 +1,12 @@
 ---
 title: "ИгроЛаба"
-summary: "AI content operations: 99 страниц, QA-манифест, провенанс; Astro, Svelte, Python, LLM."
+summary: "99 страниц без потери доверия: QA останавливает материал до публикации."
 category: product
 kind: "AI content operations"
 year: 2026
 order: 2
 status: "Live · 99 страниц"
+effort: "99 страниц"
 stack: ["Astro 6", "Svelte 5", "Python", "YAML", "LLM"]
 tests: "4 материала · 20 сценариев · 99 страниц"
 caseUrl: "/cases/igrolab"

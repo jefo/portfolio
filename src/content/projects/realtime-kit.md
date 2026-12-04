@@ -1,11 +1,12 @@
 ---
 title: "Realtime Kit"
-summary: "Real-time toolkit: ingest, SSE, UDF, Svelte-UI; 157 тестов."
+summary: "4 пакета, которые не тянут друг друга: поток, SSE, UDF, UI."
 category: engine
 kind: "Open-source toolkit"
 year: 2026
 order: 4
 status: "0.1.0 · репозиторий публичный"
+effort: "157 тестов"
 stack: ["TypeScript", "Bun", "Svelte 5", "SSE", "WebSocket", "UDF"]
 tests: "157 тестов"
 repo: "https://github.com/jefo/realtime-kit"

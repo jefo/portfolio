@@ -1,11 +1,12 @@
 ---
 title: "Publisher Platform"
-summary: "B2B adtech: архитектура, переиспользованная в 5 проектах; микрофронтенды; плеер на 1000+ сайтов."
+summary: "Один контур вместо ручных процессов: контент, реклама, отчётность."
 category: product
 kind: "B2B-платформа"
 year: 2022
 order: 1
 status: "коммерческий · код закрыт"
+effort: "5 проектов"
 stack: ["TypeScript", "React", "Node.js", "Microfrontends"]
 tests: "5 проектов на архитектуре"
 coverType: wide

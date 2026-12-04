@@ -1,11 +1,12 @@
 ---
 title: Bot Machine
-summary: "Фреймворк сценариев: flow, view, command, сессии; 108 тестов."
+summary: "Боты как проверяемые сценарии, а не клубок состояний."
 category: engine
 kind: Фреймворк
 year: 2026
 order: 3
 status: "0.1.11 · 108 тестов"
+effort: "108 тестов"
 stack: ["TypeScript", "Bun", "Zod", "Redis"]
 tests: "108 тестов"
 repo: "https://github.com/jefo/bot-machine"

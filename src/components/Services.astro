@@ -5,8 +5,8 @@ import { services } from "../data/site";
 <section id="services" class="section">
   <div class="wrap">
     <div class="section-head reveal">
-      <h2>Услуги</h2>
-      <p class="section-note">Проект · контракт · аудит</p>
+      <h2>Форматы работы</h2>
+      <p class="section-note">Пилот · продукт · контракт</p>
     </div>
 
     <ol class="service-list">
@@ -15,7 +15,7 @@ import { services } from "../data/site";
           <span class="service-num mono-sm">{String(index + 1).padStart(2, "0")}</span>
           <h3 class="service-title">{service.title}</h3>
           <p class="service-text">{service.text}</p>
-          <ul class="service-tags" aria-label="Технологии">
+          <ul class="service-tags" aria-label="Формат">
             {service.tags.map((tag) => <li>{tag}</li>)}
           </ul>
         </li>

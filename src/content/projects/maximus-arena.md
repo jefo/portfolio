@@ -1,11 +1,12 @@
 ---
 title: "Maximus Arena"
-summary: "Крипто-аналитика: 12 бирж, real-time данные, SSE-шлюз подписок, UDF-мост к TradingView, 256 компонентов терминала."
+summary: "Терминал на 12 биржах: funding, ликвидации, стакан и две подписки."
 category: product
 kind: "Full-stack платформа"
 year: 2024
 order: 0
 status: "коммерческий · заморожен"
+effort: "12 бирж"
 stack: ["TypeScript", "Bun", "SvelteKit", "Elysia", "Redis", "MongoDB", "SSE"]
 tests: "4 спеки"
 cover: "shots/maximus-arena.png"

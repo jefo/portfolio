@@ -1,11 +1,12 @@
 ---
 title: TG Paywall
-summary: "Платная подписка: домен, платежи, доступ по join request, отзыв по сроку; 5 адаптеров + Stars."
+summary: "Платная подписка без ручной выдачи доступа."
 category: product
 kind: Fullstack-продукт
 year: 2026
 order: 1
 status: "open source · 4 доменных теста"
+effort: "5 адаптеров"
 stack: ["TypeScript", "Bun", "grammY", "SQLite / Postgres"]
 tests: "4 теста"
 repo: "https://github.com/jefo/sotajs/tree/main/examples/tg-paywall"
