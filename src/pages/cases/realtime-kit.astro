@@ -25,6 +25,11 @@ const firsts = [
     title: "Новая биржа — новый адаптер",
     text: "Интегратору не нужно трогать шлюз, UDF и UI. Он реализует ExchangeConnector — и получает ingest, кэш и SSE. Биржа перестаёт быть частью архитектуры и становится деталью.",
   },
+  {
+    kicker: "04 / GenUI",
+    title: "Модель рисует, данные отвечают",
+    text: "Экран собирает модель, но ни одна цифра не проходит через неё: она выбирает Query()-тул, аргументы и раскладку, а значения приходят из API. Типизированные компоненты не дают выйти за пределы того, что умеет рендерер.",
+  },
 ];
 
 const invariants = [
@@ -34,21 +39,29 @@ const invariants = [
   "Провайдер, который не ответил, получает 504, а не висит.",
   "CORS выключен по умолчанию, тело запроса ограничено.",
   "ID сессии — bearer-возможность, а не просто идентификатор.",
+  "Модель не пишет числа: только Query()-тул, аргументы и раскладку.",
+  "Один contracts.ts учит модель ровно тому, что умеет рендерер.",
+  "Алерт после подтверждения не зовёт модель — только детерминированный evaluator.",
+  "Исчерпан бюджет — ask отвечает 429, брифинг падает на шаблон, а не на ошибку.",
 ];
 
 const numbers = [
   { value: "4", label: "пакета", note: "независимые" },
-  { value: "157", label: "тестов", note: "143 core + 14 UI" },
+  { value: "207", label: "тестов", note: "190 bun test + 17 UI" },
+  { value: "14/15", label: "eval OpenUI", note: "flash · thinking off" },
   { value: "0", label: "runtime-зависимостей", note: "между пакетами" },
-  { value: "MIT", label: "лицензия", note: "код открыт" },
 ];
 
 const checks = [
-  "bun test — 143 passed, 0 failed; bun run test:ui — 14 компонентных тестов.",
+  "bun test — 190 passed, 0 failed; bun run test:ui — 17 компонентных тестов; typecheck и build — без ошибок.",
   "CI гоняет тесты, typecheck, сборку пакетов и установку в чистый проект.",
-  "Живой путь: Binance WS → нормализация → SSE → браузер.",
-  "UDF-демо на своих данных без вендорской библиотеки.",
-  "Svelte-терминал: таблица, стакан, спарклайн, две темы.",
+  "Живой путь: Binance WS → нормализация → SSE → браузер; один SSE-поток обновляет график и панель котировок.",
+  "UDF-демо на своих данных: 168 баров, lightweight-charts (Apache-2.0) без проприетарной библиотеки TradingView.",
+  "Svelte-терминал: таблица, стакан, спарклайн, две темы; опциональный PriceChart на lightweight-charts.",
+  "OpenUI-терминал: 11 Svelte-компонентов, 4 Query()-тула, модель не пишет числа. Eval — 15 вопросов / 16 ходов: 14/15 на deepseek-flash с выключенным thinking, 30/32 чистых хода за два прогона, среднее 1.3 с, первый токен 0.65 с.",
+  "Карта режима: 50 перпов Binance USD-M; OI по Binance, Bybit, OKX и Hyperliquid (собственные 30-секундные сэмплы в памяти).",
+  "Share & fork, утренний брифинг, алерты и пилотный guard покрыты тестами: server/*.test.ts, tests/alert-rule.test.ts.",
+  "Пилотный контур: per-IP лимиты, суточные бюджеты LLM в SQLite, ADMIN_TOKEN на /api/alerts* и /api/ops, сводка /api/ops, Dockerfile и pilot.env.example. Docker-образ в этом окружении не собирался; пилот не задеплоен.",
   "Пакеты ставятся из исходников; npm-публикация — следующий шаг.",
 ];
 
@@ -58,16 +71,40 @@ const limits = [
     text: "Пакеты ставятся из исходников. Имя и scope ещё не финализированы — это честный 0.1, а не готовый дистрибутив.",
   },
   {
-    title: "Только Binance",
-    text: "Контракт готов к другим биржам, но в поставке один коннектор. Это ограничение, а не обещание.",
+    title: "Только Binance в ingest",
+    text: "Контракт ExchangeConnector готов к другим биржам, но в пакете один коннектор. Карта режима шире, но это демо-слой, а не пакет.",
   },
   {
     title: "SSE без replay",
     text: "Доставка at-most-once. Нет буфера и Last-Event-ID: пропущенное событие не догоняется.",
   },
   {
+    title: "Ask the terminal",
+    text: "Eval маленький: 14/15 вопросов на deepseek-flash с выключенным thinking. Модель видит только 4 Query()-тула, история — последние 7 сообщений, интерактивных фильтров и форм в сгенерированных экранах нет. Без ключа модели /api/ask отвечает 503.",
+  },
+  {
+    title: "Regime map",
+    text: "50 перпов Binance USD-M по объёму за 24 ч. Покрытие бирж разное: Binance 50, Bybit ~47, OKX ~36 и ~30–40 с прогрева после старта. Hyperliquid — только по своим 30-секундным сэмплам: 15 мин / 1 ч / 4 ч аптайма, рестарт сбрасывает.",
+  },
+  {
+    title: "Share & fork",
+    text: "Ссылка view-only и без владельца: ни auth, ни удаления, ни срока жизни, ни модерации. Статистика агрегатная, граф форков не хранится. Программа перепроверяется текущей схемой — смена компонентов может сломать старые ссылки.",
+  },
+  {
+    title: "Morning briefing",
+    text: "«Утро» по UTC, а не по часовому поясу читателя. Один кэш на UTC-дату и watchlist из 1–6 символов; без push, email и аккаунтов. Символы вне топ-50 не получают строку режима. При исчерпанном бюджете — детерминированный шаблон.",
+  },
+  {
+    title: "Alerts",
+    text: "Шесть метрик, 1–4 условия, плоские AND/OR, до 400 символов на запрос. Опрос раз в 15 с внутри одного процесса: пики между опросами и даунтайм не воспроизводятся. Локальный inbox или один Telegram chat id из env; последние 25 триггеров, неудачная доставка не ретраится.",
+  },
+  {
+    title: "Пилотный guard",
+    text: "Лимиты per-IP и глобальные: без аккаунтов, CAPTCHA, WAF и DDoS-защиты. Окна rate-limit в памяти сбрасываются при рестарте, суточные бюджеты — нет. Docker-образ не собирался в этом окружении, пилот не задеплоен.",
+  },
+  {
     title: "Без auth и биллинга",
-    text: "ID сессии — bearer-возможность. Шлюз нужно ставить за аутентификацию и прокси.",
+    text: "ID сессии — bearer-возможность; шлюз нужно ставить за аутентификацию и прокси. В OpenUI-демо есть только ADMIN_TOKEN на /api/alerts* и /api/ops, аккаунтов нет.",
   },
   {
     title: "Таблица без виртуализации",
@@ -75,14 +112,89 @@ const limits = [
   },
   {
     title: "0.x",
-    text: "API может меняться. SSR пока не покрыт тестами, свечного компонента нет — только Sparkline.",
+    text: "API может меняться. SSR пока не покрыт тестами; PriceChart — тонкая обёртка над lightweight-charts без инструментов рисования и индикаторов.",
+  },
+];
+
+const operations = [
+  {
+    kicker: "01 / исследование",
+    title: "Вопрос словами — ответ рабочим экраном.",
+    body: "Модель пишет не текст и не картинку, а программу на OpenUI Lang: заголовок, KPI, таблицу, график и вывод. Рендерер — 11 типизированных Svelte-компонентов; таблицы и метрики обёртывают <code>@rtkit/terminal-kit</code>. Четыре <code>Query()</code>-тула ходят в <code>/api/funding</code>, <code>/api/funding-matrix</code>, <code>/api/liquidations</code> и <code>/api/regime-map</code>, поэтому цифры всегда свежие и не проходят через модель. В интерфейсе видна цена ответа: время до первого токена, общее время, <code>parsed clean</code> и сырой OpenUI Lang.",
+    limit: "Eval — 15 вопросов / 16 ходов: 14/15 на <code>deepseek-flash</code> с <code>thinking: disabled</code>, 30/32 чистых хода за два прогона, в среднем 1.3 с. Без ключа модели <code>/api/ask</code> отвечает 503.",
+    img: "realtime-kit-openui-funding.png",
+    alt: "Ответ OpenUI-терминала Realtime Kit на вопрос о самом высоком funding: KPI, таблица Binance USD-M и вывод",
+    width: 1440,
+    height: 1000,
+    captionTag: "ask the terminal",
+    caption: "«Где funding самый высокий прямо сейчас»: KPI, таблица, вывод и диагностика — 1.3 с, parsed clean.",
+  },
+  {
+    kicker: "02 / режим рынка",
+    title: "Short-squeeze radar: где сидят шорты.",
+    body: "<code>/api/regime-map</code> раскладывает топ-50 перпов Binance USD-M по объёму на четыре квадранта «цена × открытый интерес». Цена выросла, OI упал — <code>short_squeeze</code>: шорты закрываются, новых длинных денег в движении нет. OI суммируется по Binance, Bybit, OKX и Hyperliquid. Карта пузырьков: размер — объём за 24 ч, цвет — годовой funding, оси — знаковый корень, чтобы тяжёлые хвосты не схлопывали облако в центр. Модель выбирает окно 15m / 1h / 4h и что подсветить; значения приходят из API.",
+    limit: "50 ассетов Binance USD-M; покрытие бирж разное — OKX ~36 USDT-свопов и грузится 30–40 с после старта. Hyperliquid присоединяется к окну, только когда собственные 30-секундные сэмплы дотянутся на 15 мин / 1 ч / 4 ч назад; рестарт их сбрасывает.",
+    img: "realtime-kit-openui-regime.png",
+    alt: "Карта режима Realtime Kit: пузырьковый график цена × открытый интерес с подсвеченным квадрантом short squeeze и таблицей кандидатов",
+    width: 1440,
+    height: 1476,
+    captionTag: "regime map",
+    caption: "«Где short-squeeze прямо сейчас»: квадрант подсвечен, 50 ассетов, таблица кандидатов по росту цены.",
+  },
+  {
+    kicker: "03 / риск",
+    title: "Ликвидации за 24 часа без своей инфраструктуры.",
+    body: "Публичная история ликвидаций OKX по 10 основным парам превращается в рабочий экран: итоги за 24 часа, почасовые столбцы long/short, самые пострадавшие активы и последние крупные события. Таблицы — те же <code>@rtkit/terminal-kit</code>; столбцы — свои Svelte-компоненты без chart-библиотеки. Это тот же <code>get_liquidations</code>, что и в вопросах словами.",
+    limit: "Только отслеживаемые основные пары OKX и последние 100 событий; <code>ALL</code> в алертах означает эти пары, а не весь рынок.",
+    img: "realtime-kit-openui-liquidations.png",
+    alt: "Экран ликвидаций OpenUI-терминала: итоги за 24 часа, почасовые столбцы long и short, топ пострадавших активов и последние крупные события",
+    width: 1440,
+    height: 1487,
+    captionTag: "liquidations",
+    caption: "«Что ликвидировали за 24 часа»: итоги, почасовой split, топ активов и последние крупные события.",
+  },
+  {
+    kicker: "04 / дистрибуция",
+    title: "Скриншот устаревает. Живая ссылка — нет.",
+    body: "Любой чистый ответ сохраняется как программа OpenUI Lang: <code>POST /api/shares</code> → <code>/d/:id</code>. Сервер сам проверяет программу схемой библиотеки и отдаёт страницу с заголовком и OG-мета для превью в мессенджерах. Получатель видит не скриншот: <code>Query()</code> выполняются заново, поэтому числа на экране свежие. Кнопка «Ask your own question» открывает вопрос в контексте чужого экрана — это форк. Воронка измеряется: <code>share_created → shared_view → cta_click → fork_started</code>.",
+    limit: "Ссылка view-only и без владельца: ни auth, ни редактирования, ни удаления, ни срока жизни, ни модерации. Статистика агрегатная, граф форков не хранится. Программа перепроверяется текущей схемой.",
+    img: "realtime-kit-openui-shared.png",
+    alt: "Общая живая страница Realtime Kit: short-squeeze radar, перерисованный на свежих данных, с кнопкой Ask your own question",
+    width: 1440,
+    height: 1390,
+    captionTag: "share & fork",
+    caption: "Страница /d/:id: тот же short-squeeze radar на свежих данных и кнопка «Ask your own question».",
+  },
+  {
+    kicker: "05 / ритуал",
+    title: "Утренний брифинг: один экран вместо десяти вкладок.",
+    body: "<code>/brief</code> собирает дашборд на день: ликвидации за 24 ч, карту режима за 4 ч, watchlist в тех же квадрантах, крайности funding и два вывода. Watchlist из 1–6 символов хранится в браузере, а на пару «UTC-дата + watchlist» в SQLite лежит один закэшированный брифинг. Брифинг — такая же share-программа: у него есть живая ссылка и форк. Если модель недоступна или её бюджет исчерпан, детерминированный шаблон собирает тот же экран.",
+    limit: "«Утро» по UTC, а не по часовому поясу читателя; нет push, email и синхронизации аккаунта. Символы вне топ-50 не получают строку режима. <code>brief_view</code> считает прочтения; вернуть человека на следующий день без аккаунтов не измерить.",
+    img: "realtime-kit-openui-briefing.png",
+    alt: "Утренний брифинг Realtime Kit: watchlist BTC, ETH, SOL, карта режима за 4 часа, ликвидации за 24 часа, таблица funding и два вывода",
+    width: 1440,
+    height: 1961,
+    captionTag: "morning briefing",
+    caption: "/brief: watchlist BTC, ETH, SOL, карта режима за 4 ч, ликвидации и крайности funding.",
+  },
+  {
+    kicker: "06 / сигнал",
+    title: "Скажи условие. Подтверди правило. Получи сигнал.",
+    body: "<code>/alerts</code>: фраза словами превращается в валидированное JSON-правило. Модель используется один раз, при разборе; перед постановкой показывается confirm card с человекочитаемым правилом и исходной фразой. После подтверждения детерминированный движок каждые 15 секунд сверяет активные правила с живыми данными Realtime Kit. Шесть метрик: funding по бирже, спред funding, изменение цены, изменение OI, объём ликвидаций и квадрант режима; условия комбинируются плоскими AND/OR, есть cooldown. Триггеры падают в локальный inbox или в Telegram с одним chat id из env.",
+    limit: "1–4 условия, плоские AND/OR, до 400 символов на запрос. Разбор моделью может ошибиться — защищает confirm card. Опрос раз в 15 с в одном процессе: пики между опросами и даунтайм не воспроизводятся, распределённой блокировки нет. Последние 25 триггеров; Telegram не ретраится.",
+    img: "realtime-kit-openui-alerts.png",
+    alt: "Страница алертов Realtime Kit: armed-правило по funding BTC, кнопка Check now и запись в triggered inbox",
+    width: 1440,
+    height: 1034,
+    captionTag: "alerts",
+    caption: "/alerts: armed-правило «BTC funding above -1%», ручная проверка и запись в triggered inbox.",
   },
 ];
 ---
 
 <BaseLayout
   title="Realtime Kit — кейс: поток, который держится сам"
-  description="Разбор Realtime Kit: мультиплексирование SSE, ingest биржи, UDF-контракт и четыре пакета, которые раскладываются в сервисы. 157 тестов."
+  description="Разбор Realtime Kit: мультиплексирование SSE, ingest биржи, UDF-контракт, четыре пакета и OpenUI-терминал поверх них: 11 компонентов, карта режима, шаринг, брифинг, алерты. 207 тестов."
 >
   <Header />
 
@@ -108,25 +220,27 @@ const limits = [
             Realtime Kit — четыре open-source пакета для real-time терминалов.
             Первый проект, где я собирал не бота, а распределённую систему:
             подписки, реконнекты, backpressure и границы, которые можно
-            разложить по сервисам. Самым простым в нём оказалось чужое API.
+            разложить по сервисам. Поверх того же ядра — OpenUI-терминал: модель
+            собирает экран из 11 компонентов, но не пишет ни одной цифры. Самым
+            простым в нём оказалось чужое API.
           </p>
 
           <dl class="case-meta">
             <div>
               <dt>Роль</dt>
-              <dd>Архитектура, backend, OSS-упаковка, Svelte-демо</dd>
+              <dd>Архитектура, backend, OSS-упаковка, Svelte-демо, OpenUI-клиент</dd>
             </div>
             <div>
               <dt>Стек</dt>
-              <dd>TypeScript · Bun · SSE · WebSocket · Svelte 5</dd>
+              <dd>TypeScript · Bun · SSE · Svelte 5 · OpenUI Lang · SQLite</dd>
             </div>
             <div>
               <dt>Статус</dt>
-              <dd>0.1 alpha · MIT · не на npm</dd>
+              <dd>0.1 alpha · MIT · не на npm · пилот не задеплоен</dd>
             </div>
             <div>
               <dt>Проверяемо</dt>
-              <dd>143 + 14 тестов</dd>
+              <dd>190 + 17 тестов · eval 14/15</dd>
             </div>
           </dl>
 
@@ -145,15 +259,15 @@ const limits = [
         <div class="wrap">
           <figure class="hero-figure">
             <img
-              src={img("realtime-kit-terminal.png")}
-              alt="Тёмный терминал Realtime Kit: метрики BTC/USDT, спарклайн, стакан и таблица рынков"
+              src={img("realtime-kit-live.png")}
+              alt="Живой терминал Realtime Kit: один SSE-поток обновляет свечной график BTC/USDT и панель котировок по шести парам"
               width="1440"
-              height="800"
+              height="1000"
               loading="eager"
               decoding="async"
             />
             <figcaption class="mono">
-              Демо-терминал: таблица, стакан, спарклайн и статус соединения
+              Живой SSE-терминал: один поток обновляет график и котировки
             </figcaption>
           </figure>
         </div>
@@ -195,7 +309,7 @@ const limits = [
         <div class="wrap">
           <div class="case-section-head">
             <p class="mono case-label">02 / впервые</p>
-            <h2 id="firsts">Три вещи, которые я делал впервые.</h2>
+            <h2 id="firsts">Четыре вещи, которые я делал впервые.</h2>
           </div>
 
           <div class="first-grid">
@@ -220,7 +334,10 @@ const limits = [
           <p class="arch-lede">
             Пакеты не зависят друг от друга в runtime. Ingest не знает про HTTP,
             шлюз — про биржи, UDF — про сокеты, UI — про транспорт. Поэтому
-            каждую границу можно проверить и заменить отдельно.
+            каждую границу можно проверить и заменить отдельно. Поверх того же
+            сервера живёт демо-слой: REST-ручки для funding, ликвидаций и карты
+            режима, а над ним — OpenUI-терминал, где модель собирает экран из
+            типизированных компонентов, а числа приходят из API.
           </p>
 
           <div class="arch-diagram" aria-label="Слои Realtime Kit">
@@ -228,6 +345,7 @@ const limits = [
               <p class="arch-label mono">exchange</p>
               <div class="arch-items">
                 <span>Binance WS</span>
+                <span>public REST: Binance · Bybit · OKX · Hyperliquid</span>
               </div>
             </div>
             <div class="arch-row">
@@ -238,7 +356,7 @@ const limits = [
                 <span>cache</span>
               </div>
             </div>
-            <div class="arch-row arch-row-domain">
+            <div class="arch-row">
               <p class="arch-label mono">transport</p>
               <div class="arch-items">
                 <span>SSE gateway</span>
@@ -259,6 +377,27 @@ const limits = [
                 <span>DataTable</span>
                 <span>OrderBook</span>
                 <span>Sparkline</span>
+                <span>PriceChart</span>
+              </div>
+            </div>
+            <div class="arch-row">
+              <p class="arch-label mono">demo api</p>
+              <div class="arch-items">
+                <span>/api/funding</span>
+                <span>/api/liquidations</span>
+                <span>/api/regime-map</span>
+                <span>/api/shares</span>
+                <span>/api/brief</span>
+                <span>/api/alerts</span>
+              </div>
+            </div>
+            <div class="arch-row arch-row-domain">
+              <p class="arch-label mono">genui</p>
+              <div class="arch-items">
+                <span>OpenUI Lang</span>
+                <span>11 Svelte-компонентов</span>
+                <span>Query() × 4</span>
+                <span>SQLite</span>
               </div>
             </div>
           </div>
@@ -285,7 +424,19 @@ const limits = [
               <p>
                 <code>ExchangeConnector</code> и <code>DataProvider</code> —
                 единственные точки интеграции. Новая биржа или источник свечей
-                не меняет транспорт и UI.
+                не меняет транспорт и UI. Опциональный <code>PriceChart</code> —
+                обёртка над <code>lightweight-charts</code> (Apache-2.0), а не
+                проприетарная библиотека.
+              </p>
+            </div>
+            <div>
+              <h3>UI как контракт для модели</h3>
+              <p>
+                <code>contracts.ts</code> — один источник правды: Zod-схемы
+                компонентов, JSON Schema тулов, промпт и примеры. Из него
+                собираются браузерная библиотека и системный промпт, поэтому
+                модель учит ровно то, что умеет рендерер. Числа в экран приходят
+                только из <code>Query()</code>-тулов.
               </p>
             </div>
           </div>
@@ -320,6 +471,30 @@ const limits = [
           </div>
         </div>
 
+        <div class="task-grid">
+          <blockquote class="task-quote">
+            «Вторая сложность — не дать модели сочинять числа, но оставить ей
+            свободу рисовать экран».
+          </blockquote>
+
+          <div class="task-copy">
+            <p>
+              OpenUI-терминал — не чат с текстом: модель пишет OpenUI Lang, а
+              рендерер исполняет только типизированную библиотеку из 11
+              компонентов. Всё, что похоже на цифру, приходит из четырёх
+              <code>Query()</code>-тулов; невалидная или осиротевшая строка не
+              выполняется, а попадает в диагностику.
+            </p>
+            <p>
+              Ту же границу я провёл в алертах: модель разбирает фразу один раз
+              до подтверждения, дальше правило проверяет детерминированный
+              движок. А когда демо собирались показать живым людям, добавился
+              третий контур — лимиты, суточные бюджеты и админ-токен, чтобы показ
+              не превратился в счёт от провайдера.
+            </p>
+          </div>
+        </div>
+
         <p class="mono invariants-label">Инварианты, которые держались одновременно</p>
         <ul class="check-list">
           {invariants.map((item) => <li>{item}</li>)}
@@ -329,7 +504,7 @@ const limits = [
       <section class="case-section case-section-tint" aria-labelledby="screens">
         <div class="wrap">
           <div class="case-section-head">
-            <p class="mono case-label">05 / экраны</p>
+            <p class="mono case-label">05 / экраны ядра</p>
             <h2 id="screens">Терминал, стакан и свой источник свечей.</h2>
           </div>
 
@@ -361,8 +536,8 @@ const limits = [
                 />
                 <figcaption>
                   <span class="mono">02</span>
-                  UDF-эндпоинт на своих данных: 168 баров, без
-                  TradingView-библиотеки.
+                  UDF-эндпоинт на своих данных: 168 баров, lightweight-charts
+                  (Apache-2.0) без проприетарной библиотеки TradingView.
                 </figcaption>
               </figure>
 
@@ -386,9 +561,101 @@ const limits = [
         </div>
       </section>
 
+      <section class="case-section wrap" aria-labelledby="openui">
+        <div class="case-section-head">
+          <p class="mono case-label">06 / openui-терминал</p>
+          <h2 id="openui">Шесть операций поверх одного потока.</h2>
+        </div>
+
+        <p class="openui-lede">
+          Ядро отвечает на вопрос «как доставить данные». Следующий слой — что
+          с ними делает человек. Поверх того же Realtime Kit собран
+          OpenUI-терминал: вопрос словами → модель пишет OpenUI Lang → 11
+          типизированных Svelte-компонентов; все числа — из четырёх
+          <code>Query()</code>-тулов к <code>/api/*</code>. Модель не пишет
+          цифры и не исполняет код — только выбирает инструмент, аргументы и
+          раскладку.
+        </p>
+
+        <div class="feature-list">
+          {operations.map((op) => (
+            <article class="feature-block">
+              <div class="feature-copy">
+                <p class="mono feature-kicker">{op.kicker}</p>
+                <h3>{op.title}</h3>
+                <p set:html={op.body}></p>
+                <p class="feature-limit">
+                  <span class="mono">граница</span>
+                  <span set:html={op.limit}></span>
+                </p>
+              </div>
+              <figure class="screen feature-shot">
+                <img
+                  src={img(op.img)}
+                  alt={op.alt}
+                  width={op.width}
+                  height={op.height}
+                  loading="lazy"
+                  decoding="async"
+                />
+                <figcaption>
+                  <span class="mono">{op.captionTag}</span>
+                  {op.caption}
+                </figcaption>
+              </figure>
+            </article>
+          ))}
+        </div>
+
+        <aside class="pilot-panel" aria-label="Готовность к публичному пилоту">
+          <div class="pilot-copy">
+            <p class="mono feature-kicker">пилот · release readiness</p>
+            <h3>Не новая фича, а готовность к публичному запуску.</h3>
+            <p>
+              Перед показом демо живым людям появился защитный контур
+              <code>server/guard.ts</code>. Новых продуктовых фич здесь нет —
+              только лимиты, бюджеты и админ-доступ, чтобы пилот не сжёг ключ
+              модели и не отдал алерты первому встречному.
+            </p>
+          </div>
+          <ul class="pilot-list">
+            <li>
+              Per-IP лимиты в минуту: <code>/api/*</code> 300, <code>ask</code> 6,
+              <code>brief</code> 15, <code>parse</code> 8, <code>shares</code> 20 →
+              429 и <code>Retry-After</code>; за реверс-прокси включается
+              <code>TRUST_PROXY</code>.
+            </li>
+            <li>
+              Суточные бюджеты в SQLite: <code>ask</code> 200 (30 с IP),
+              <code>brief</code> 80 (12 с IP), <code>parse</code> 120 (20 с IP),
+              <code>shares</code> 100 с IP; <code>0</code> отключает отдельный
+              лимит. Кэш брифингов и рыночных данных бюджет не тратит.
+            </li>
+            <li>
+              <code>ADMIN_TOKEN</code> закрывает <code>/api/alerts*</code> и
+              <code>/api/ops</code>; страница <code>/alerts</code> спрашивает
+              токен один раз на вкладку и держит его в <code>sessionStorage</code>.
+              Без токена — локальный режим с предупреждением в логе.
+            </li>
+            <li>
+              <code>GET /api/ops</code> — воронка шеров, брифинги по генератору,
+              алерты и триггеры, расход LLM-бюджетов за день, uptime и режим
+              guard.
+            </li>
+            <li>
+              <code>Dockerfile</code> (один контейнер: live-server :8791 +
+              OpenUI :8792, volume <code>/data</code>) и
+              <code>pilot.env.example</code>. Дальше — реверс-прокси с TLS, домен
+              и выкладка: образ в этом окружении не собирался, пилот не
+              задеплоен.
+            </li>
+          </ul>
+        </aside>
+      </section>
+
       <section class="case-section wrap" aria-labelledby="facts">
         <div class="case-section-head">
-          <p class="mono case-label">06 / что проверяемо</p>
+          <p class="mono case-label">07 / что проверяемо</p>
           <h2 id="facts">Цифры из репозитория, не из презентации.</h2>
         </div>
 
@@ -410,7 +677,7 @@ const limits = [
       <section class="case-section case-section-tint" aria-labelledby="limits">
         <div class="wrap">
           <div class="case-section-head">
-            <p class="mono case-label">07 / границы</p>
+            <p class="mono case-label">08 / границы</p>
             <h2 id="limits">Что этот кейс не обещает.</h2>
           </div>
 
@@ -427,7 +694,7 @@ const limits = [
 
       <section class="case-section wrap" aria-labelledby="again">
         <div class="case-section-head">
-          <p class="mono case-label">08 / вывод</p>
+          <p class="mono case-label">09 / вывод</p>
           <h2 id="again">Что бы я сделал иначе.</h2>
         </div>
 
@@ -444,6 +711,14 @@ const limits = [
               увидеть, где действительно болит, и только потом платить
               сложностью. Распределённость оправдана нагрузкой, а не ожиданием
               нагрузки.
+            </p>
+            <p>
+              Вторая часть — OpenUI-терминал — выросла из того же ядра и дала
+              проекту продуктовый слой: шаринг, брифинг, алерты и пилотный
+              guard. Здесь я уже шёл от вопроса «что человек сделает с этим
+              экраном»: исследование, режим рынка, дистрибуция, утренний ритуал,
+              сигнал. Следующий шаг — не новая фича, а публичный пилот: домен,
+              деплой и проверка <code>/api/ops</code> на живом трафике.
             </p>
             <p>
               Это не отменяет проект. Это главный вывод, который я забрал в
@@ -672,6 +947,10 @@ const limits = [
     align-items: start;
   }
 
+  .task-grid + .task-grid {
+    margin-top: clamp(36px, 5vw, 64px);
+  }
+
   .task-quote {
     max-width: 24ch;
     font-family: var(--serif);
@@ -691,7 +970,10 @@ const limits = [
 
   .task-copy code,
   .arch-notes code,
-  .check-list code {
+  .check-list code,
+  .openui-lede code,
+  .feature-copy code,
+  .pilot-panel code {
     font-family: var(--mono);
     font-size: 0.9em;
     color: var(--ink-2);
@@ -699,7 +981,7 @@ const limits = [
 
   .first-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     border-top: 1px solid var(--line);
     border-left: 1px solid var(--line);
   }
@@ -779,7 +1061,7 @@ const limits = [
 
   .arch-notes {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 28px 40px;
     margin-top: clamp(36px, 5vw, 56px);
   }
@@ -854,6 +1136,135 @@ const limits = [
 
   .screen figcaption .mono {
     color: var(--signal-text);
+  }
+
+  .openui-lede {
+    max-width: 64ch;
+    margin-bottom: clamp(32px, 4.5vw, 56px);
+    color: var(--muted);
+    font-size: 17px;
+    line-height: 1.55;
+  }
+
+  .feature-list {
+    border-top: 1px solid var(--line);
+  }
+
+  .feature-block {
+    display: grid;
+    grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+    gap: clamp(24px, 4.5vw, 64px);
+    align-items: start;
+    padding-block: clamp(32px, 4.5vw, 56px);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .feature-copy {
+    position: sticky;
+    top: 92px;
+    display: grid;
+    gap: 16px;
+    align-content: start;
+  }
+
+  .feature-copy .feature-kicker,
+  .pilot-copy .feature-kicker {
+    max-width: none;
+    color: var(--signal-text);
+  }
+
+  .feature-copy h3 {
+    max-width: 18ch;
+    font-family: var(--serif);
+    font-size: clamp(28px, 3.4vw, 44px);
+    font-weight: 500;
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+  }
+
+  .feature-copy p {
+    max-width: 48ch;
+    color: var(--muted);
+    font-size: 16px;
+    line-height: 1.55;
+  }
+
+  .feature-limit {
+    padding-left: 14px;
+    border-left: 2px solid var(--signal);
+  }
+
+  .feature-copy .feature-limit .mono {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--signal-text);
+  }
+
+  .pilot-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+    gap: clamp(24px, 4.5vw, 64px);
+    align-items: start;
+    margin-top: clamp(32px, 4.5vw, 56px);
+    padding: clamp(24px, 3.4vw, 44px);
+    border: 1px solid var(--line);
+    background: var(--paper-2);
+  }
+
+  .pilot-copy {
+    display: grid;
+    gap: 16px;
+    align-content: start;
+  }
+
+  .pilot-copy h3 {
+    max-width: 16ch;
+    font-family: var(--serif);
+    font-size: clamp(28px, 3.4vw, 44px);
+    font-weight: 500;
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+  }
+
+  .pilot-copy p {
+    max-width: 44ch;
+    color: var(--muted);
+    font-size: 16px;
+    line-height: 1.55;
+  }
+
+  .pilot-copy .feature-kicker {
+    color: var(--signal-text);
+  }
+
+  .pilot-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--line);
+  }
+
+  .pilot-list li {
+    position: relative;
+    padding: 12px 0 12px 24px;
+    border-bottom: 1px solid var(--line);
+    color: var(--ink-2);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  .pilot-list li:last-child {
+    border-bottom: 0;
+  }
+
+  .pilot-list li::before {
+    content: "";
+    position: absolute;
+    top: 20px;
+    left: 2px;
+    width: 7px;
+    height: 7px;
+    background: var(--signal);
   }
 
   .numbers {
@@ -1037,6 +1448,16 @@ const limits = [
 
     .screen-mosaic {
       grid-template-columns: 1fr;
+    }
+
+    .feature-block,
+    .pilot-panel {
+      grid-template-columns: 1fr;
+      gap: 24px;
+    }
+
+    .feature-copy {
+      position: static;
     }
 
     .numbers {
