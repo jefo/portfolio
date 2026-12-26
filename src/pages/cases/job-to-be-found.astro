@@ -1,0 +1,1088 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import Header from "../../components/Header.astro";
+import Footer from "../../components/Footer.astro";
+import { site } from "../../data/site";
+
+const base = import.meta.env.BASE_URL;
+const repo = "https://github.com/jefo/job-to-be-found";
+const mailto = `mailto:${site.email}?subject=${encodeURIComponent("Job To Be Found: похожий фильтр потока")}`;
+
+const steps = [
+  {
+    n: "01",
+    title: "Импорт и дедупликация",
+    text: "Telegram-экспорт или MTProto-парсер складывает сырые сообщения в очередь. Точные дубли отсекаются по тексту до всех остальных шагов.",
+  },
+  {
+    n: "02",
+    title: "Gatekeeper до LLM",
+    text: "Локальные мультиязычные эмбеддинги сравнивают сообщение с описаниями кластеров онтологии. Всё, что ниже порога 0.60, отбрасывается без вызова LLM.",
+  },
+  {
+    n: "03",
+    title: "Capability Units",
+    text: "LLM разбирает текст на способности: действие, объект, контекст, кластер, уверенность и reasoning. Активные кластеры читаются из БД; незнакомое уходит в needs_discovery.",
+  },
+  {
+    n: "04",
+    title: "Векторы на ingestion",
+    text: "Локальная модель MiniLM (384 измерения, RU/EN) считает эмбеддинг для каждой способности один раз при загрузке. Векторы хранятся в PostgreSQL + pgvector.",
+  },
+  {
+    n: "05",
+    title: "Гибридный мэтчинг",
+    text: "Семантика (0.6) + бонус общего кластера (0.35) + бонус контекста (0.05), затем множители уверенности, сеньорити и бонус за артефакты. На выходе — explainChain.",
+  },
+];
+
+const pillars = [
+  {
+    kicker: "01 / стоимость",
+    title: "Дешёвый фильтр до дорогого",
+    text: "Сначала локальные эмбеддинги, потом LLM. Нерелевантный шум не тратит токены: в LLM уходит только то, что прошло семантический порог.",
+  },
+  {
+    kicker: "02 / онтология",
+    title: "Кластеры в БД, а не в коде",
+    text: "Новые домены появляются без деплоя. SelfLearningEngine собирает способности из needs_discovery, просит LLM найти общий кластер и добавляет его в ontology_clusters.",
+  },
+  {
+    kicker: "03 / объяснимость",
+    title: "Не процент, а причина",
+    text: "Совпадение возвращает цепочку: какие способности совпали, через какой кластер переносится навык и где разрыв по сеньорити. Ответ можно показать пользователю.",
+  },
+];
+
+const numbers = [
+  { value: "384", label: "измерения", note: "локальный эмбеддинг MiniLM" },
+  { value: "14", label: "кластеров", note: "стартовая онтология в БД" },
+  { value: "0", label: "LLM-вызовов", note: "на этапе шумоподавления" },
+  { value: "MIT", label: "лицензия", note: "код открыт" },
+];
+
+const checks = [
+  "npm run type-check проходит без ошибок.",
+  "Пайплайн в коде: импорт → дедупликация → Gatekeeper → LLM → pgvector → CapabilityMatcher.",
+  "Capability Units: action + object + context + cluster + confidence + reasoning.",
+  "Гибридный скоринг: semantic * 0.6 + cluster 0.35 + context 0.05, с множителями и explainChain.",
+  "14 стартовых кластеров онтологии и HNSW-индекс для atomic_capabilities создаются в PostgreSQL.",
+  "Публичного бенчмарка precision/recall пока нет: проект — V2-прототип, а не продакшен.",
+];
+
+const limits = [
+  {
+    title: "Прототип без метрик",
+    text: "Нет размеченного датасета и замеров precision/recall, стоимости и латентности. Есть инженерная конструкция и ручные сценарии.",
+  },
+  {
+    title: "Только точные дубли",
+    text: "Дедупликация сравнивает raw_text. Семантические повторы одного заказа разными словами пока не склеиваются.",
+  },
+  {
+    title: "Retrieval пока перебором",
+    text: "Векторы и ANN-индекс уже в БД, но лента пересчитывает совпадения по сохранённым вакансиям. Векторный поиск первым шагом — следующий шаг.",
+  },
+  {
+    title: "Зависимость от Telegram и LLM",
+    text: "Парсер живёт на экспорте или MTProto-сессии, качество извлечения зависит от LLM и русскоязычных промптов. Данные и доступы — ответственность пользователя.",
+  },
+  {
+    title: "Реальных данных в репозитории нет",
+    text: "В публичном дереве только код, схема и синтетические примеры. .env, выгрузки каналов и рабочие заметки не коммитятся.",
+  },
+];
+
+const next = [
+  {
+    n: "01",
+    title: "Метрика",
+    text: "Размеченный датасет вакансий и замеры precision/recall на реальном потоке.",
+  },
+  {
+    n: "02",
+    title: "Векторный retrieval",
+    text: "Первый шаг поиска через pgvector вместо полного перебора сохранённых вакансий.",
+  },
+  {
+    n: "03",
+    title: "Слой аналитики",
+    text: "Публичный дашборд спроса по нормализованным вакансиям и открытый API. Закроем, только когда появится смысл.",
+  },
+];
+---
+
+<BaseLayout
+  title="Job To Be Found — кейс: фильтр вакансий без шума"
+  description="Разбор Job To Be Found: локальные эмбеддинги как gatekeeper до LLM, Capability Units, pgvector, гибридный скоринг и самообучающаяся онтология."
+>
+  <Header />
+
+  <main id="main">
+    <article class="case">
+      <header class="case-hero">
+        <div class="wrap case-hero-inner">
+          <a class="case-back mono" href={`${base}#projects`}>
+            <span aria-hidden="true">←</span> все проекты
+          </a>
+
+          <div class="case-kicker mono">
+            <span>Кейс / Job To Be Found</span>
+            <span>2026</span>
+          </div>
+
+          <h1 class="case-title">
+            Вакансии<br />
+            без шума.
+          </h1>
+
+          <p class="case-lede">
+            Семантический фильтр Telegram-каналов. Локальные эмбеддинги
+            отсеивают шум до LLM, LLM раскладывает заказ на атомарные
+            способности, pgvector и гибридный скоринг находят соответствие и
+            объясняют его. Собирал для себя — открыл код.
+          </p>
+
+          <dl class="case-meta">
+            <div>
+              <dt>Роль</dt>
+              <dd>Архитектура, AI-пайплайн, backend, OSS-упаковка</dd>
+            </div>
+            <div>
+              <dt>Стек</dt>
+              <dd>TypeScript · PostgreSQL + pgvector · LlamaIndex · DeepSeek</dd>
+            </div>
+            <div>
+              <dt>Статус</dt>
+              <dd>V2-прототип · MIT · OSS</dd>
+            </div>
+            <div>
+              <dt>Проверяемо</dt>
+              <dd>Код, схема БД и type-check</dd>
+            </div>
+          </dl>
+
+          <div class="case-actions">
+            <a class="case-button" href={repo} target="_blank" rel="noopener noreferrer">
+              Смотреть код <span aria-hidden="true">↗</span>
+            </a>
+            <a class="case-text-link mono" href={mailto}>
+              обсудить похожий фильтр <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </div>
+      </header>
+
+      <section class="case-section wrap" aria-labelledby="task">
+        <div class="case-section-head">
+          <p class="mono case-label">01 / задача</p>
+          <h2 id="task">Каналы льют поток. Большая часть — не про тебя.</h2>
+        </div>
+
+        <div class="task-grid">
+          <blockquote class="task-quote">
+            «Мне не нужен ещё один job board. Нужен фильтр, который читает
+            десятки каналов вместо меня».
+          </blockquote>
+
+          <div class="task-copy">
+            <p>
+              Вакансии в Telegram не размечены и не отфильтрованы по
+              специальности: в одном канале дизайн, продажи, SMM и разработка.
+              Посты повторяются между каналами, часть — вовсе не заказы.
+            </p>
+            <p>
+              Ручной просмотр съедает время и создаёт FOMO: кажется, что
+              важный заказ пройдёт мимо, пока ты не смотришь. При этом
+              ключевые слова не решают: «карточки для WB» и «обложки для
+              обучения» могут требовать одной и той же способности.
+            </p>
+            <p>
+              Цель была узкой: шумоподавитель и приоритизатор, а не сложный
+              HR-движок. Найти неочевидные совпадения по способностям и
+              показать, почему вакансия подходит.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="case-section case-section-tint" aria-labelledby="pipeline">
+        <div class="wrap">
+          <div class="case-section-head">
+            <p class="mono case-label">02 / пайплайн</p>
+            <h2 id="pipeline">От сырого поста до объяснимого мэтча.</h2>
+          </div>
+
+          <div class="flow-list">
+            {steps.map((step) => (
+              <article class="flow-step">
+                <p class="mono flow-num">{step.n}</p>
+                <h3>{step.title}</h3>
+                <p>{step.text}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section class="case-section case-section-ink" aria-labelledby="architecture">
+        <div class="wrap">
+          <div class="case-section-head">
+            <p class="mono case-label">03 / архитектура</p>
+            <h2 id="architecture">Слои, у каждого — своя работа.</h2>
+          </div>
+
+          <p class="arch-lede">
+            Пайплайн разбит по стоимости и ответственности: дешёвые локальные
+            фильтры доходят первыми, LLM получает только то, что уже прошло
+            порог, а матчер не ходит в модель за эмбеддингами.
+          </p>
+
+          <div class="arch-diagram" aria-label="Слои Job To Be Found">
+            <div class="arch-row">
+              <p class="arch-label mono">source</p>
+              <div class="arch-items">
+                <span>Telegram export</span>
+                <span>MTProto parser</span>
+              </div>
+            </div>
+            <div class="arch-row">
+              <p class="arch-label mono">noise</p>
+              <div class="arch-items">
+                <span>raw_text dedup</span>
+                <span>Gatekeeper · local embeddings</span>
+              </div>
+            </div>
+            <div class="arch-row arch-row-domain">
+              <p class="arch-label mono">extract</p>
+              <div class="arch-items">
+                <span>LlamaIndex</span>
+                <span>LLM → CapabilityProfile</span>
+                <span>dynamic ontology</span>
+              </div>
+            </div>
+            <div class="arch-row">
+              <p class="arch-label mono">storage</p>
+              <div class="arch-items">
+                <span>PostgreSQL</span>
+                <span>pgvector · HNSW</span>
+                <span>atomic_capabilities</span>
+              </div>
+            </div>
+            <div class="arch-row">
+              <p class="arch-label mono">match</p>
+              <div class="arch-items">
+                <span>CapabilityMatcher</span>
+                <span>hybrid score</span>
+                <span>explainChain → bot feed</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="arch-notes">
+            <div>
+              <h3>Сначала дёшево</h3>
+              <p>
+                Gatekeeper считает локальный эмбеддинг сообщения и сравнивает
+                с кластерами онтологии. Всё, что дальше порога 0.60, даже не
+                попадает в LLM.
+              </p>
+            </div>
+            <div>
+              <h3>Онтология живёт в БД</h3>
+              <p>
+                <code>ontology_clusters</code> читаются при каждом
+                извлечении. <code>SelfLearningEngine</code> находит новые темы
+                в <code>needs_discovery</code> и предлагает кластеры без
+                деплоя.
+              </p>
+            </div>
+            <div>
+              <h3>Мэтч объясним</h3>
+              <p>
+                Гибридный скор складывается из семантики, общего кластера и
+                контекста. Рядом — цепочка объяснений, а не только число.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="case-section wrap" aria-labelledby="pillars">
+        <div class="case-section-head">
+          <p class="mono case-label">04 / что интересно</p>
+          <h2 id="pillars">Три инженерных решения.</h2>
+        </div>
+
+        <div class="pillar-grid">
+          {pillars.map((pillar) => (
+            <article class="pillar">
+              <p class="mono pillar-kicker">{pillar.kicker}</p>
+              <h3>{pillar.title}</h3>
+              <p>{pillar.text}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section class="case-section case-section-tint" aria-labelledby="facts">
+        <div class="wrap">
+          <div class="case-section-head">
+            <p class="mono case-label">05 / что проверяемо</p>
+            <h2 id="facts">Факты из репозитория.</h2>
+          </div>
+
+          <div class="numbers">
+            {numbers.map((number) => (
+              <div class="number">
+                <p class="number-value">{number.value}</p>
+                <p class="number-label">{number.label}</p>
+                <p class="number-note mono">{number.note}</p>
+              </div>
+            ))}
+          </div>
+
+          <ul class="check-list">
+            {checks.map((item) => <li>{item}</li>)}
+          </ul>
+        </div>
+      </section>
+
+      <section class="case-section wrap" aria-labelledby="limits">
+        <div class="case-section-head">
+          <p class="mono case-label">06 / границы</p>
+          <h2 id="limits">Что этот кейс не обещает.</h2>
+        </div>
+
+        <div class="limit-grid">
+          {limits.map((limit) => (
+            <article class="limit">
+              <h3>{limit.title}</h3>
+              <p>{limit.text}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section class="case-section case-section-tint" aria-labelledby="next">
+        <div class="wrap">
+          <div class="case-section-head">
+            <p class="mono case-label">07 / дальше</p>
+            <h2 id="next">Метрика, retrieval, аналитика.</h2>
+          </div>
+
+          <div class="next-grid">
+            {next.map((item) => (
+              <article class="next-item">
+                <p class="mono next-num">{item.n}</p>
+                <h3>{item.title}</h3>
+                <p>{item.text}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section class="case-section wrap" aria-labelledby="again">
+        <div class="case-section-head">
+          <p class="mono case-label">08 / вывод</p>
+          <h2 id="again">Что бы я сделал иначе.</h2>
+        </div>
+
+        <div class="retro-grid">
+          <p class="retro-quote">Сначала метрика.</p>
+          <div class="task-copy">
+            <p>
+              Движок и онтология выросли до V2 быстрее, чем появился
+              размеченный датасет. Без него нельзя честно сказать, стало ли
+              лучше после очередного изменения промпта или веса в формуле.
+            </p>
+            <p>
+              Следующий шаг — не новая сущность, а измеримая планка:
+              precision/recall на реальных вакансиях, стоимость обработки
+              одного поста и скорость ответа.
+            </p>
+            <p>
+              Проект уже решает мою исходную задачу — фильтрует поток вместо
+              меня. Открытый код и этот разбор — способ показать инженерную
+              часть и получить обратную связь.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="case-cta">
+        <div class="wrap case-cta-inner">
+          <div>
+            <p class="mono case-label">Дальше</p>
+            <h2>Нужен фильтр для грязного потока?</h2>
+          </div>
+          <div class="case-cta-actions">
+            <a class="case-button case-button-light" href={mailto}>
+              Написать <span aria-hidden="true">↗</span>
+            </a>
+            <a class="case-text-link mono" href={repo} target="_blank" rel="noopener noreferrer">
+              открыть репозиторий <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </div>
+      </section>
+    </article>
+  </main>
+
+  <Footer />
+</BaseLayout>
+
+<style>
+  .case {
+    --case-gutter: clamp(20px, 4vw, 56px);
+  }
+
+  .case-hero {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .case-hero-inner {
+    padding-block: clamp(28px, 4vw, 56px) clamp(40px, 6vw, 76px);
+  }
+
+  .case-back {
+    display: inline-flex;
+    gap: 8px;
+    margin-bottom: clamp(40px, 6vw, 72px);
+    color: var(--muted);
+    transition: color 160ms var(--ease);
+  }
+
+  .case-back:hover {
+    color: var(--signal-text);
+  }
+
+  .case-kicker {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+    color: var(--faint);
+  }
+
+  .case-title {
+    max-width: 15ch;
+    margin-top: clamp(26px, 4vw, 44px);
+    font-family: var(--serif);
+    font-size: clamp(48px, 8.2vw, 112px);
+    font-weight: 500;
+    line-height: 0.92;
+    letter-spacing: -0.05em;
+  }
+
+  .case-lede {
+    max-width: 58ch;
+    margin-top: clamp(26px, 3.5vw, 40px);
+    color: var(--ink-2);
+    font-size: clamp(17px, 1.7vw, 21px);
+    line-height: 1.45;
+  }
+
+  .case-meta {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-top: clamp(40px, 5vw, 64px);
+    border-top: 1px solid var(--line);
+  }
+
+  .case-meta div {
+    padding: 14px 18px 0;
+    border-left: 1px solid var(--line);
+  }
+
+  .case-meta div:first-child {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .case-meta dt {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+
+  .case-meta dd {
+    margin-top: 6px;
+    color: var(--ink-2);
+    font-size: 14px;
+    line-height: 1.4;
+  }
+
+  .case-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px 28px;
+    margin-top: 30px;
+  }
+
+  .case-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 13px 18px;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    transition: background 180ms var(--ease), color 180ms var(--ease);
+  }
+
+  .case-button:hover {
+    background: var(--signal-text);
+    color: var(--paper);
+  }
+
+  .case-text-link {
+    color: var(--muted);
+    transition: color 160ms var(--ease);
+  }
+
+  .case-text-link:hover {
+    color: var(--signal-text);
+  }
+
+  .case-section {
+    padding-block: clamp(64px, 9vw, 124px);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .case-section-tint {
+    background: var(--paper-2);
+  }
+
+  .case-section-ink {
+    background: var(--ink);
+    color: var(--paper);
+    border-bottom: 0;
+  }
+
+  .case-section-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 20px 48px;
+    margin-bottom: clamp(36px, 5vw, 64px);
+  }
+
+  .case-label {
+    grid-column: 1 / -1;
+    padding-bottom: 12px;
+    border-bottom: 1px solid currentColor;
+    color: var(--faint);
+  }
+
+  .case-section-ink .case-label {
+    color: oklch(0.64 0.01 82);
+    border-color: oklch(0.33 0.012 75);
+  }
+
+  .case-section-head h2 {
+    max-width: 24ch;
+    font-family: var(--serif);
+    font-size: clamp(34px, 6.4vw, 68px);
+    font-weight: 500;
+    line-height: 0.96;
+    letter-spacing: -0.045em;
+  }
+
+  .task-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: clamp(36px, 6vw, 90px);
+    align-items: start;
+  }
+
+  .task-quote {
+    max-width: 24ch;
+    font-family: var(--serif);
+    font-size: clamp(28px, 3.4vw, 44px);
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+  }
+
+  .task-copy {
+    display: grid;
+    gap: 16px;
+    max-width: 54ch;
+    color: var(--muted);
+    font-size: 16.5px;
+    line-height: 1.55;
+  }
+
+  .task-copy code,
+  .arch-notes code,
+  .check-list code {
+    font-family: var(--mono);
+    font-size: 0.9em;
+    color: var(--ink-2);
+  }
+
+  .flow-list {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    border-top: 1px solid var(--line);
+    border-left: 1px solid var(--line);
+  }
+
+  .flow-step {
+    padding: clamp(20px, 2.6vw, 30px);
+    background: var(--paper);
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .flow-num {
+    color: var(--signal-text);
+  }
+
+  .flow-step h3 {
+    margin-top: 28px;
+    font-family: var(--serif);
+    font-size: clamp(21px, 2vw, 27px);
+    font-weight: 500;
+    line-height: 1.04;
+    letter-spacing: -0.03em;
+  }
+
+  .flow-step p:last-child {
+    margin-top: 10px;
+    color: var(--muted);
+    font-size: 14.5px;
+    line-height: 1.5;
+  }
+
+  .arch-lede {
+    max-width: 60ch;
+    margin-bottom: clamp(32px, 4vw, 52px);
+    color: oklch(0.8 0.01 86);
+    font-size: 17px;
+    line-height: 1.55;
+  }
+
+  .arch-diagram {
+    border-top: 1px solid oklch(0.33 0.012 75);
+  }
+
+  .arch-row {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr);
+    gap: 24px;
+    align-items: baseline;
+    padding: 18px 0;
+    border-bottom: 1px solid oklch(0.33 0.012 75);
+  }
+
+  .arch-label {
+    color: oklch(0.64 0.01 82);
+  }
+
+  .arch-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+  }
+
+  .arch-items span {
+    padding: 7px 11px;
+    border: 1px solid oklch(0.4 0.012 75);
+    color: oklch(0.9 0.01 86);
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.02em;
+  }
+
+  .arch-row-domain span {
+    border-color: oklch(0.6 0.12 35);
+    color: oklch(0.86 0.08 45);
+  }
+
+  .arch-notes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(24px, 3vw, 40px);
+    margin-top: clamp(32px, 4vw, 52px);
+  }
+
+  .arch-notes h3 {
+    font-family: var(--serif);
+    font-size: 23px;
+    font-weight: 500;
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+  }
+
+  .arch-notes p {
+    margin-top: 10px;
+    color: oklch(0.76 0.01 86);
+    font-size: 15.5px;
+    line-height: 1.55;
+  }
+
+  .arch-notes code {
+    color: oklch(0.9 0.01 86);
+  }
+
+  .pillar-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid var(--line);
+    border-left: 1px solid var(--line);
+  }
+
+  .pillar {
+    padding: clamp(22px, 3vw, 34px);
+    background: var(--paper);
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .pillar-kicker {
+    color: var(--signal-text);
+  }
+
+  .pillar h3 {
+    margin-top: 28px;
+    font-family: var(--serif);
+    font-size: clamp(24px, 2.5vw, 32px);
+    font-weight: 500;
+    line-height: 1.04;
+    letter-spacing: -0.03em;
+  }
+
+  .pillar p:last-child {
+    margin-top: 10px;
+    max-width: 40ch;
+    color: var(--muted);
+    font-size: 15.5px;
+    line-height: 1.5;
+  }
+
+  .numbers {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-top: 1px solid var(--line);
+    border-left: 1px solid var(--line);
+  }
+
+  .number {
+    padding: clamp(20px, 2.6vw, 28px);
+    background: var(--paper);
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .number-value {
+    font-family: var(--serif);
+    font-size: clamp(38px, 4.6vw, 60px);
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: -0.04em;
+  }
+
+  .number-label {
+    margin-top: 10px;
+    color: var(--ink-2);
+    font-size: 15px;
+  }
+
+  .number-note {
+    margin-top: 4px;
+    color: var(--faint);
+  }
+
+  .check-list {
+    display: grid;
+    gap: 0;
+    margin-top: clamp(20px, 3vw, 32px);
+    border-top: 1px solid var(--line);
+    list-style: none;
+  }
+
+  .check-list li {
+    position: relative;
+    padding: 13px 0 13px 22px;
+    border-bottom: 1px solid var(--line);
+    color: var(--ink-2);
+    font-size: 15.5px;
+    line-height: 1.5;
+  }
+
+  .check-list li::before {
+    content: "";
+    position: absolute;
+    top: 1.25em;
+    left: 2px;
+    width: 7px;
+    height: 7px;
+    background: var(--signal);
+  }
+
+  .limit-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid var(--line);
+    border-left: 1px solid var(--line);
+  }
+
+  .limit {
+    padding: clamp(22px, 3vw, 34px);
+    background: var(--paper);
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .limit h3 {
+    font-family: var(--serif);
+    font-size: clamp(23px, 2.4vw, 30px);
+    font-weight: 500;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+  }
+
+  .limit p {
+    max-width: 44ch;
+    margin-top: 10px;
+    color: var(--muted);
+    font-size: 15.5px;
+    line-height: 1.5;
+  }
+
+  .next-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid var(--line);
+    border-left: 1px solid var(--line);
+  }
+
+  .next-item {
+    padding: clamp(22px, 3vw, 34px);
+    background: var(--paper);
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .next-num {
+    color: var(--signal-text);
+  }
+
+  .next-item h3 {
+    margin-top: 22px;
+    font-family: var(--serif);
+    font-size: clamp(23px, 2.4vw, 30px);
+    font-weight: 500;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+  }
+
+  .next-item p:last-child {
+    margin-top: 10px;
+    color: var(--muted);
+    font-size: 15.5px;
+    line-height: 1.5;
+  }
+
+  .retro-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: clamp(30px, 6vw, 90px);
+    align-items: start;
+  }
+
+  .retro-quote {
+    max-width: 12ch;
+    font-family: var(--serif);
+    font-size: clamp(42px, 7vw, 84px);
+    font-weight: 500;
+    line-height: 0.95;
+    letter-spacing: -0.05em;
+  }
+
+  .case-cta {
+    background: var(--paper-2);
+    border-top: 1px solid var(--line);
+  }
+
+  .case-cta-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) auto;
+    gap: 32px 64px;
+    align-items: end;
+    padding-block: clamp(56px, 8vw, 100px);
+  }
+
+  .case-cta h2 {
+    max-width: 26ch;
+    margin-top: 18px;
+    font-family: var(--serif);
+    font-size: clamp(34px, 4.6vw, 58px);
+    font-weight: 500;
+    line-height: 0.98;
+    letter-spacing: -0.045em;
+  }
+
+  .case-cta-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .case-button-light {
+    background: var(--signal-text);
+  }
+
+  .case-button-light:hover {
+    background: var(--ink);
+  }
+
+  @media (max-width: 1100px) {
+    .flow-list {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 980px) {
+    .case-meta {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .case-meta div:nth-child(3) {
+      padding-left: 0;
+      border-left: 0;
+    }
+
+    .case-meta div:nth-child(n + 3) {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+    }
+
+    .task-grid,
+    .retro-grid {
+      grid-template-columns: 1fr;
+      gap: 30px;
+    }
+
+    .pillar-grid,
+    .limit-grid,
+    .next-grid,
+    .arch-notes {
+      grid-template-columns: 1fr;
+      gap: 0;
+    }
+
+    .arch-notes {
+      gap: 22px;
+    }
+
+    .limit-grid,
+    .next-grid {
+      gap: 0;
+    }
+
+    .numbers {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .flow-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 720px) {
+    .case-section-head {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 14px;
+    }
+
+    .case-title {
+      font-size: clamp(44px, 12vw, 64px);
+    }
+
+    .case-meta {
+      grid-template-columns: 1fr;
+    }
+
+    .case-meta div {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 11px 0;
+      border-left: 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .case-meta div:first-child {
+      border-top: 0;
+    }
+
+    .case-meta div:nth-child(n + 3) {
+      margin-top: 0;
+      padding-top: 11px;
+    }
+
+    .case-meta dd {
+      margin: 0;
+      text-align: right;
+    }
+
+    .arch-row {
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .flow-list {
+      grid-template-columns: 1fr;
+    }
+
+    .case-cta-inner {
+      grid-template-columns: 1fr;
+      align-items: start;
+    }
+  }
+
+  @media (max-width: 440px) {
+    .numbers {
+      grid-template-columns: 1fr;
+    }
+
+    .number {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 12px 0;
+      border-left: 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .number:first-child {
+      border-top: 0;
+    }
+
+    .number-label,
+    .number-note {
+      margin: 0;
+      text-align: right;
+    }
+
+    .number-value {
+      font-size: 34px;
+    }
+  }
+</style>
