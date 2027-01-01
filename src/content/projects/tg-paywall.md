@@ -6,12 +6,10 @@ kind: Product & Backend Engineering
 year: 2026
 order: 1
 status: "open source · SQLite + PostgreSQL · Outbox"
-effort: "30 тестов · 163 assertions"
 stack: ["TypeScript", "Bun", "grammY", "SQLite", "PostgreSQL", "SotaJS"]
-tests: "30 тестов (SQLite + PG 16)"
+tests: "30 тестов · 163 assertions (SQLite + PG 16)"
 repo: "https://github.com/jefo/tg-paywall"
 caseUrl: "/cases/tg-paywall/"
-cover: "shots/tg-paywall/02-plans.jpg"
 accent: signal
 oss: true
 ---

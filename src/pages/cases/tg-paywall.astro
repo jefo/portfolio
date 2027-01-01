@@ -8,63 +8,52 @@ import trace from "../../data/tg-paywall-trace.json";
 const base = import.meta.env.BASE_URL;
 const repo = "https://github.com/jefo/tg-paywall";
 const repoFile = (path: string) => `${repo}/blob/main/${path}`;
+const commitUrl = `${repo}/commit/${trace.sourceCommit}`;
+const actionsUrl = `${repo}/actions`;
 const mailto = `mailto:${site.email}?subject=${encodeURIComponent("Похожий сценарий: подписки и права доступа")}`;
-
-const lifecycleStrip = [
-  "Deep link",
-  "Тариф",
-  "PaymentOrder",
-  "PaymentTransaction",
-  "Membership",
-  "DeliveryJob (Outbox)",
-  "Join Request",
-  "Напоминание",
-  "Истечение / Отзыв",
-  "Продление",
-];
 
 const roles = [
   {
     role: "Подписчик",
-    goal: "Оплатить и получить доступ без ручной переписки",
-    system: "Deep link → оплата (Stars / hosted checkout) → статус → заявка → напоминания → продление без бана",
+    goal: "Оплатить и войти без ручной переписки",
+    system: "Deep link → оплата → статус → вход по заявке → напоминания → продление",
   },
   {
     role: "Владелец сообщества",
     goal: "Управлять монетизацией без разработчика",
-    system: "Тарифы-бандлы (несколько каналов/чатов), правка шаблонов без деплоя, ручной VIP-доступ с аудитом",
+    system: "Тарифы-бандлы, редактор шаблонов без деплоя, ручной VIP-доступ с аудитом",
   },
   {
     role: "Интегратор / инженер",
-    goal: "Запустить, проверить гарантии и безопасно развивать",
-    system: "Локальная симуляция без секретов, SQLite default + PostgreSQL multi-instance, CLI оператора и CI-контракты",
+    goal: "Запустить, проверить гарантии и развивать код",
+    system: "Локальная симуляция без секретов, CLI оператора и CI-контракты",
   },
 ];
 
 const productDecisions = [
   {
     title: "Заявка на вступление вместо обычной ссылки",
-    text: "Ссылку на join request можно переслать другому человеку — но бот проверяет право доступа конкретного ctx.from.id в момент chat_join_request и одобряет только активного подписчика.",
+    text: "Ссылку на join request можно переслать, но при chat_join_request бот проверяет право доступа конкретного ctx.from.id и одобряет только активного подписчика.",
   },
   {
     title: "Ручной VIP не притворяется платежом",
-    text: "grantManualAccessCommand создаёт Membership и ставит задачу в Outbox напрямую — без фейкового PaymentOrder и с отдельной записью в аудите (source: manual, actorId, reason).",
+    text: "grantManualAccessCommand создаёт Membership и ставит доставку в Outbox напрямую — без фейкового PaymentOrder и с записью в аудите (source: manual, actorId, reason).",
   },
   {
     title: "Тариф и право доступа — разные сущности",
-    text: "Membership сохраняет snapshot состава ресурсов и planVersion на момент покупки. Если админ позже изменит тариф, условия уже оплативших участников не сломаются.",
+    text: "Membership хранит snapshot состава ресурсов и planVersion на момент покупки. Правка тарифа админом не меняет права уже оплативших участников.",
   },
   {
     title: "Пересекающиеся подписки не отзывают чужой доступ",
-    text: "Эффективный доступ вычисляется по всем активным основаниям: Access(u, r, t). Истечение тарифа A не выгоняет из канала X, пока действует тариф B — проверка повторяется под блокировкой перед киком.",
+    text: "Эффективный доступ вычисляется по всем активным основаниям: Access(u, r, t). Истечение тарифа A не кикает из канала X, пока действует тариф B; проверка повторяется под блокировкой перед киком.",
   },
   {
-    title: "Продление не теряет оплаченные дни",
-    text: "Повторная оплата продлевает существующий Membership от max(validUntil, now) + durationDays. Кик выполняется через banChatMember + unbanChatMember(only_if_banned: true), чтобы человек мог вернуться.",
+    title: "Продление сохраняет оплаченные дни",
+    text: "Повторная оплата продлевает Membership от max(validUntil, now) + durationDays, не обнуляя остаток текущего периода.",
   },
   {
-    title: "Шаблоны сообщений меняются без деплоя",
-    text: "Тексты уведомлений (payment_confirmed, expiring_soon, subscription_expired, join_success/declined) хранятся в БД с подстановкой переменных и сбросом к дефолту.",
+    title: "Шаблоны уведомлений меняются без деплоя",
+    text: "Тексты payment_confirmed, expiring_soon, subscription_expired и join_success/declined лежат в БД с подстановкой переменных и сбросом к дефолту.",
   },
 ];
 
@@ -73,27 +62,54 @@ const domainEntities = [
     name: "PaymentOrder",
     role: "Намерение покупки",
     states: "pending → paid | cancelled | expired | refunded",
-    note: "Фиксирует продукт, сумму и валюту (Money VO). Не хранит провайдера: неудачная попытка у провайдера A не мешает оплатить тот же заказ через B.",
+    note: "Фиксирует тариф, сумму и валюту (Money VO). Не хранит провайдера: неудача у провайдера A не блокирует оплату того же заказа через B.",
   },
   {
     name: "PaymentTransaction",
     role: "Финансовая попытка",
     states: "pending → succeeded | failed | cancelled | refunded",
-    note: "Конкретная операция у провайдера с уникальностью UNIQUE(provider, external_payment_id). Отдельная таблица processed_webhook_events(provider, event_id) дедуплицирует входящие события.",
+    note: "Операция у конкретного провайдера с UNIQUE(provider, external_payment_id). Отдельная таблица processed_webhook_events(provider, event_id) отсекает повторные события.",
   },
   {
     name: "Membership",
     role: "Бизнес-право (Entitlement)",
     states: "active → expired | revoked",
-    note: "Хранит срок validUntil и snapshot ресурсов. Не смешивается со статусом доставки в Telegram. Бизнес-история изменений пишется в membership_audit_log.",
+    note: "Хранит validUntil и snapshot ресурсов. Не содержит флагов доставки в Telegram; история изменений пишется в membership_audit_log.",
   },
   {
     name: "DeliveryJob",
     role: "Transactional Outbox",
     states: "pending → processing → retry_wait | done | dead | unknown",
-    note: "Атомарно ставится в той же транзакции БД. Разделяет issue_invite, send_invite_dm, revoke_access и send_notification_dm. Защищён lease, fencingToken и отдельным операционным аудитом.",
+    note: "Создаётся атомарно в одной транзакции с оплатой. Разделяет issue_invite, send_invite_dm, revoke_access и send_notification_dm с отдельным операционным аудитом.",
   },
 ];
+
+const traceCopyRu: Record<string, { title: string; detail: string }> = {
+  verify_and_commit_payment: {
+    title: "Вебхук проверен и зафиксирован атомарно",
+    detail: "Подпись Stripe прошла проверку. PaymentTransaction, Membership и задача issue_invite записаны в одной транзакции БД; HTTP 200 OK возвращён сразу, без вызова Telegram API.",
+  },
+  issue_invite_attempt_1: {
+    title: "Отказ Telegram API (503 Service Unavailable)",
+    detail: "Outbox-воркер забрал задачу, но Telegram вернул 503. Оплата и право доступа сохранены; задача перешла в retry_wait с backoff +2 с.",
+  },
+  duplicate_webhook_delivery: {
+    title: "Повторный вебхук во время сбоя отброшен",
+    detail: "Дубль события evt_stripe_recovery_001 остановлен ограничением UNIQUE(provider, event_id): новых транзакций и лишних задач не создано.",
+  },
+  issue_invite_retry_succeeded: {
+    title: "Telegram восстановился — ссылка создана",
+    detail: "Повторная попытка issue_invite успешна. Воркер сохранил invite_link и поставил отдельную задачу send_invite_dm.",
+  },
+  send_invite_dm_rate_limited: {
+    title: "Лимит Telegram на DM (429 retry_after = 5 с)",
+    detail: "sendMessage получил 429 с retry_after=5. Задача отложена ровно на 5 с; уже созданная ссылка не перевыпускается.",
+  },
+  invite_dm_delivered_and_access_verified: {
+    title: "DM доставлен, доступ подтверждён",
+    detail: "Подписчик получил сообщение со ссылкой. Проверка checkAccessQuery при chat_join_request подтверждает активный доступ к ресурсу -100555.",
+  },
+};
 
 const failureScenarios = [
   {
@@ -113,12 +129,12 @@ const failureScenarios = [
   },
   {
     scenario: "Сбой Telegram API (503 / 429)",
-    guarantee: "Вебхук уже вернул 200 OK; Outbox-воркер повторяет с учётом retry_after и backoff, не пересоздавая ссылку при ретрае DM.",
+    guarantee: "Вебхук уже вернул 200 OK; Outbox повторяет с учётом retry_after и backoff, не создавая дубль ссылки при ретрае DM.",
     proof: "e2e.integration.test.ts",
   },
   {
     scenario: "Падение воркера после старта внешнего вызова",
-    guarantee: "Неидемпотентный issue_invite при истечении lease переходит в unknown (не слепой ретрай); устаревший воркер отсекается fencingToken.",
+    guarantee: "Неидемпотентный issue_invite при истечении lease уходит в unknown; устаревший воркер отсекается fencingToken.",
     proof: "e2e.integration.test.ts",
   },
   {
@@ -134,9 +150,9 @@ const changeCost = [
     kind: "Техническая вариативность",
     title: "Подключить нового платёжного провайдера",
     changes: [
-      "Новый адаптер под SotaJS PaymentFeature",
-      "Верификация подписи и нормализация события в webhook-verifier.ts",
-      "Регистрация в paywall.composition.ts и контрактный тест провайдера",
+      "Адаптер под SotaJS PaymentFeature",
+      "Проверка подписи и нормализация события в webhook-verifier.ts",
+      "Регистрация в paywall.composition.ts и контрактный тест",
     ],
     stable: [
       "PaymentOrder, PaymentTransaction и Money VO",
@@ -148,26 +164,27 @@ const changeCost = [
     kind: "Техническая вариативность",
     title: "Перейти с SQLite на PostgreSQL (multi-instance)",
     changes: [
-      "Реализация SotaJS storage-портов в PostgresUnitOfWork (AsyncLocalStorage + FOR UPDATE SKIP LOCKED + pg_advisory_xact_lock)",
+      "Реализация SotaJS storage-портов в PostgresUnitOfWork (AsyncLocalStorage, FOR UPDATE SKIP LOCKED, pg_advisory_xact_lock)",
       "Переключение DATABASE_TYPE=postgres в composition root",
       "Прогон того же storage-contract.test.ts на реальном PostgreSQL 16",
     ],
     stable: [
-      "Весь слой domain/ и все команды/воркеры application/",
+      "0 правок в domain/ и application/",
       "Ни одного Repository-интерфейса: контракт — чистые SotaJS Feature/Port",
     ],
   },
   {
     code: "Задача C",
     kind: "Изменение продуктовой модели",
-    title: "Продавать бандл из нескольких каналов/чатов",
+    title: "Перейти от одного канала к бандлу ресурсов",
     changes: [
-      "Изменение самой доменной модели: Plan.resources[] (snapshot + version) и эффективный доступ Access(u, r, t)",
-      "Атомарная постановка per-resource DeliveryJob на каждый канал бандла",
-      "Реальный коммит эволюции ядра: 7152bfd → 24b1e8a",
+      "Эволюция домена: Plan.resources[] (version + snapshot) и эффективный доступ Access(u, r, t)",
+      "Постановка отдельного DeliveryJob на каждый канал бандла",
+      "Реальные коммиты: 7152bfd → 24b1e8a",
     ],
     stable: [
-      "Показывает границу между сменным адаптером и настоящим изменением продукта",
+      "webhook-verifier.ts, PaymentOrder, PaymentTransaction",
+      "Механизм Outbox worker (lease, fencing, backoff, retry_after)",
     ],
   },
 ];
@@ -176,55 +193,53 @@ const invariants = [
   {
     id: "I1",
     boundary: "Payments",
-    rule: "Fail-closed подписи вебхуков (Stripe 5m window) и точная сверка суммы/валюты через Money VO",
-    file: "webhook-verifier.test.ts · domain.test.ts",
+    rule: "Fail-closed подписи вебхуков (Stripe 5m window) и точная сверка Money VO",
+    file: "webhook-verifier.test.ts",
     path: "webhook-verifier.test.ts",
   },
   {
     id: "I2",
     boundary: "Payments",
-    rule: "Разделение Order / Transaction (повторная оплата другим провайдером) и 2-уровневая дедупликация в БД",
+    rule: "Повторная оплата другим провайдером и 2-уровневая дедупликация в БД",
     file: "domain.test.ts · storage-contract.test.ts",
     path: "storage-contract.test.ts",
   },
   {
     id: "I3",
     boundary: "Entitlements",
-    rule: "Эффективный доступ Access(u, r, t): истечение одного Membership не кикает при наличии второго активного",
-    file: "domain.test.ts · e2e.integration.test.ts",
+    rule: "Эффективный доступ при пересекающихся подписках (enqueue + re-check под блокировкой)",
+    file: "e2e.integration.test.ts",
     path: "e2e.integration.test.ts",
   },
   {
     id: "I4",
     boundary: "Outbox",
-    rule: "Атомарный webhook → 200 OK → async recovery (503 / 429 retry_after); ретрай DM не создаёт дубль ссылки",
-    file: "e2e.integration.test.ts · failure-recovery-trace.json",
+    rule: "Атомарный webhook → 200 OK → async recovery (503 / 429 retry_after) + trace JSON",
+    file: "artifacts/failure-recovery-trace.json",
     path: "artifacts/failure-recovery-trace.json",
   },
   {
     id: "I5",
     boundary: "Crash safety",
-    rule: "Fencing token отсекает stale-воркер; crash после externalCallStartedAt переводит issue_invite в unknown",
-    file: "domain.test.ts · e2e.integration.test.ts",
+    rule: "Fencing token + переход зависшего issue_invite в unknown с запретом слепого replay",
+    file: "domain/delivery-job.aggregate.ts",
     path: "domain/delivery-job.aggregate.ts",
   },
   {
     id: "I6",
-    boundary: "Storage & Concurrency",
-    rule: "Единый storage-contract.test.ts проходит на SQLite и PostgreSQL 16 (rollback, claim, parallel webhooks/renewals)",
+    boundary: "Storage",
+    rule: "Общий контракт SQLite и PostgreSQL 16 (rollback, claim, parallel webhooks/renewals)",
     file: "storage-contract.test.ts",
     path: "storage-contract.test.ts",
   },
 ];
 
 const opsMatrix = [
-  { capability: "Истечение подписок и напоминания (с персистентной дедупликацией)", status: "Реализовано", detail: "Встроенный scheduler в index.ts + команды для внешнего cron в serverless" },
-  { capability: "Outbox worker: lease, fencing, backoff + jitter, Telegram 429 retry_after", status: "Реализовано", detail: "application/workers/outbox-worker.ts" },
-  { capability: "Кик без пермабана (banChatMember + unbanChatMember only_if_banned: true)", status: "Реализовано", detail: "Понимание семантики Telegram Bot API: не удаляет незабаненных" },
-  { capability: "Диагностика пользователя, просмотр dead/unknown, replay и resolve с аудитом", status: "Реализовано", detail: "bun run ops inspect | jobs | replay | resolve" },
-  { capability: "PostgreSQL multi-instance (FOR UPDATE SKIP LOCKED + advisory xact lock)", status: "Реализовано", detail: "Проверено в CI на postgres:16-alpine" },
-  { capability: "Live Telegram UI smoke (реальный BOT_TOKEN и права админа в канале)", status: "Ручной чеклист (I7)", detail: "docs/CLIENT_HANDOVER.md — не смешивается с CI" },
-  { capability: "Самописный TMA checkout, автосписания (рекурренты), промокоды, BI-метрики", status: "Не входит в v1", detail: "Осознанное ограничение scope: внутри Telegram — Stars, снаружи — hosted checkout" },
+  { capability: "Истечение подписок и напоминания (персистентная дедупликация)", status: "Реализовано", detail: "Встроенный scheduler в index.ts + команды для внешнего cron в serverless" },
+  { capability: "Кик без пермабана (banChatMember + unbanChatMember)", status: "Реализовано", detail: "С флагом only_if_banned: true — без него Telegram удаляет даже незабаненного участника" },
+  { capability: "Операторский CLI (inspect, jobs, replay, resolve)", status: "Реализовано", detail: "Отдельный аудит delivery_job_audit_log; replay на unknown требует --force-unknown" },
+  { capability: "Live Telegram UI smoke (реальный BOT_TOKEN и права в канале)", status: "Ручной чеклист (I7)", detail: "docs/CLIENT_HANDOVER.md — отслеживается отдельно от CI" },
+  { capability: "TMA checkout, рекуррентные автосписания, промокоды, BI-метрики", status: "Не входит в v1", detail: "Осознанное ограничение scope v1" },
 ];
 
 const actorLabels: Record<string, string> = {
@@ -237,9 +252,9 @@ const actorLabels: Record<string, string> = {
 
 const resultLabels: Record<string, string> = {
   ok: "OK",
-  deduplicated: "DEDUPLICATED",
-  transient_error: "503 TRANSIENT",
-  rate_limited: "429 RETRY_AFTER",
+  deduplicated: "DEDUP",
+  transient_error: "503 ERR",
+  rate_limited: "429 WAIT",
 };
 ---
 
@@ -260,7 +275,9 @@ const resultLabels: Record<string, string> = {
 
           <div class="case-kicker mono">
             <span>Case Study / Product & Backend Engineering</span>
-            <span>2026 · commit {trace.sourceCommit}</span>
+            <span>
+              2026 · <a class="kicker-link" href={commitUrl} target="_blank" rel="noopener noreferrer">commit {trace.sourceCommit} ↗</a>
+            </span>
           </div>
 
           <h1 class="case-title">
@@ -270,9 +287,9 @@ const resultLabels: Record<string, string> = {
 
           <p class="case-lede">
             Open-source система управления подписками и правами доступа для закрытых
-            Telegram-сообществ. Основная инженерная задача — согласовать три независимые
-            системы (платёжного провайдера, бизнес-право доступа и фактическое членство
-            в Telegram) при повторных вебхуках, пересекающихся тарифах и отказах внешнего API.
+            Telegram-сообществ. Главная задача — согласовать три независимые системы
+            (платёжного провайдера, бизнес-право доступа и фактическое членство в Telegram)
+            при повторных вебхуках, пересекающихся тарифах и отказах внешнего API.
           </p>
 
           <dl class="case-meta">
@@ -299,7 +316,7 @@ const resultLabels: Record<string, string> = {
               Смотреть репозиторий <span aria-hidden="true">↗</span>
             </a>
             <a class="case-text-link mono" href="#reliability">
-              к интерактивной трассе сбоя <span aria-hidden="true">↓</span>
+              интерактивная трасса сбоя <span aria-hidden="true">↓</span>
             </a>
             <a class="case-text-link mono" href={mailto}>
               обсудить похожую задачу <span aria-hidden="true">↗</span>
@@ -308,18 +325,67 @@ const resultLabels: Record<string, string> = {
         </div>
       </header>
 
-      <!-- LIFECYCLE STRIP -->
-      <div class="lifecycle-strip" aria-label="Сквозной пользовательский путь">
+      <!-- ARCHITECTURE OVERVIEW DIAGRAM (SVG) -->
+      <div class="diagram-band" aria-label="Схема разделения контуров оплаты, прав доступа и доставки">
         <div class="wrap">
-          <p class="mono strip-caption">Сквозной сценарий (demo / mock по умолчанию, live-провайдеры через порты)</p>
-          <ol class="strip-list mono">
-            {lifecycleStrip.map((item, idx) => (
-              <li>
-                <span class="strip-idx">{String(idx + 1).padStart(2, "0")}</span>
-                <span>{item}</span>
-              </li>
-            ))}
-          </ol>
+          <p class="mono strip-caption">Граница согласования: синхронный ACK → одна транзакция БД → асинхронный Outbox</p>
+          <svg class="arch-svg" viewBox="0 0 1120 260" role="img" aria-labelledby="svg-title svg-desc">
+            <title id="svg-title">Схема трёх независимых контуров TG Paywall</title>
+            <desc id="svg-desc">Входящий вебхук проходит проверку подписи, атомарно сохраняет событие, транзакцию, Membership и DeliveryJob в БД и сразу возвращает 200 OK. Отдельный Outbox Worker асинхронно общается с Telegram Bot API.</desc>
+
+            <!-- Left box: Payment Providers -->
+            <rect x="1" y="28" width="248" height="204" fill="#f4f0e7" stroke="#221f1b" stroke-width="1.2" />
+            <text x="18" y="54" class="svg-mono svg-signal">01 / PAYMENTS</text>
+            <text x="18" y="84" class="svg-serif">Платёжный вход</text>
+            <text x="18" y="114" class="svg-body">Telegram Stars (XTR)</text>
+            <text x="18" y="136" class="svg-body">Stripe · ЮKassa · Robokassa</text>
+            <text x="18" y="158" class="svg-body">Prodamus · Mock</text>
+            <line x1="18" y1="178" x2="231" y2="178" stroke="#c8c2b6" stroke-width="1" />
+            <text x="18" y="202" class="svg-mono svg-muted">verify signature (401)</text>
+            <text x="18" y="220" class="svg-mono svg-muted">fast ack → 200 OK</text>
+
+            <!-- Arrow 1 -->
+            <line x1="249" y1="130" x2="313" y2="130" stroke="#221f1b" stroke-width="1.4" />
+            <polygon points="313,125 323,130 313,135" fill="#221f1b" />
+            <text x="256" y="118" class="svg-mono svg-muted">verified</text>
+
+            <!-- Center box: Atomic DB Transaction (Ink) -->
+            <rect x="324" y="14" width="436" height="232" fill="#221f1b" stroke="#221f1b" stroke-width="1.2" />
+            <text x="344" y="42" class="svg-mono svg-dark-signal">02 / ONE ATOMIC DB TRANSACTION (SQLITE / PG 16)</text>
+            <text x="344" y="70" class="svg-serif svg-paper">Ядро прав и Outbox</text>
+
+            <rect x="344" y="86" width="190" height="62" fill="#2d2924" stroke="#534d44" stroke-width="1" />
+            <text x="356" y="108" class="svg-mono svg-paper">processed_webhook_events</text>
+            <text x="356" y="128" class="svg-mono svg-dark-muted">UNIQUE(provider, event_id)</text>
+
+            <rect x="550" y="86" width="190" height="62" fill="#2d2924" stroke="#534d44" stroke-width="1" />
+            <text x="562" y="108" class="svg-mono svg-paper">PaymentTransaction</text>
+            <text x="562" y="128" class="svg-mono svg-dark-muted">UNIQUE(provider, ext_id)</text>
+
+            <rect x="344" y="162" width="190" height="66" fill="#2d2924" stroke="#534d44" stroke-width="1" />
+            <text x="356" y="184" class="svg-mono svg-paper">Membership + Audit</text>
+            <text x="356" y="204" class="svg-mono svg-dark-muted">Access(u, r, t) · snapshot</text>
+
+            <rect x="550" y="162" width="190" height="66" fill="#2d2924" stroke="#d96b38" stroke-width="1.2" />
+            <text x="562" y="184" class="svg-mono svg-dark-signal">DeliveryJob (Outbox)</text>
+            <text x="562" y="204" class="svg-mono svg-dark-muted">pending · lease · fencing</text>
+
+            <!-- Arrow 2 -->
+            <line x1="760" y1="130" x2="824" y2="130" stroke="#221f1b" stroke-width="1.4" />
+            <polygon points="824,125 834,130 824,135" fill="#221f1b" />
+            <text x="770" y="118" class="svg-mono svg-muted">async</text>
+
+            <!-- Right box: Outbox Worker -> Telegram -->
+            <rect x="835" y="28" width="284" height="204" fill="#f4f0e7" stroke="#221f1b" stroke-width="1.2" />
+            <text x="853" y="54" class="svg-mono svg-signal">03 / TELEGRAM SYNC</text>
+            <text x="853" y="84" class="svg-serif">Outbox Worker</text>
+            <text x="853" y="114" class="svg-body">1. issue_invite → invite_link</text>
+            <text x="853" y="136" class="svg-body">2. send_invite_dm (без реминта)</text>
+            <text x="853" y="158" class="svg-body">3. revoke_access (re-check + kick)</text>
+            <line x1="853" y1="178" x2="1100" y2="178" stroke="#c8c2b6" stroke-width="1" />
+            <text x="853" y="202" class="svg-mono svg-muted">429 retry_after · backoff · dead</text>
+            <text x="853" y="220" class="svg-mono svg-muted">crash mid-call → unknown (ops)</text>
+          </svg>
         </div>
       </div>
 
@@ -327,7 +393,7 @@ const resultLabels: Record<string, string> = {
       <section class="case-section wrap" aria-labelledby="context">
         <div class="case-section-head">
           <p class="mono case-label">01 / продуктовый контекст</p>
-          <h2 id="context">Три роли и пять решений, которые определяют архитектуру.</h2>
+          <h2 id="context">Три роли и шесть продуктовых решений.</h2>
         </div>
 
         <div class="table-wrap">
@@ -371,7 +437,7 @@ const resultLabels: Record<string, string> = {
           </div>
 
           <p class="section-intro">
-            Заказ может существовать без оплаты. Платёж может быть подтверждён, когда Telegram
+            Заказ может существовать без оплаты. Платёж может подтвердиться, когда Telegram
             недоступен. VIP-доступ может быть выдан вручную без платежа. Склеивание этих фактов
             в одну сущность — главный источник неконсистентности в платёжных ботах.
           </p>
@@ -400,9 +466,9 @@ const resultLabels: Record<string, string> = {
           </div>
 
           <p class="arch-lede">
-            Ниже — не декоративная симуляция, а воспроизведение реального trace-артефакта
-            <code>artifacts/failure-recovery-trace.json</code>, который генерируется при прогоне
-            <code>e2e.integration.test.ts</code> на детерминированных часах (<code>ManualClock</code>).
+            Пошаговая трасса из реального артефакта
+            <a class="dark-link" href={repoFile("artifacts/failure-recovery-trace.json")} target="_blank" rel="noopener noreferrer"><code>artifacts/failure-recovery-trace.json</code> ↗</a>,
+            сгенерированного прогоном <code>e2e.integration.test.ts</code> на детерминированных часах (<code>ManualClock</code>).
           </p>
 
           <div class="trace-box" data-trace-player>
@@ -434,60 +500,65 @@ const resultLabels: Record<string, string> = {
             </div>
 
             <div class="trace-panels">
-              {trace.steps.map((s, idx) => (
-                <div
-                  class={`trace-panel ${idx === 0 ? "is-active" : ""}`}
-                  role="tabpanel"
-                  data-trace-panel={idx}
-                >
-                  <div class="trace-panel-main">
-                    <p class="mono trace-step-head">
-                      <span>Шаг {String(s.step).padStart(2, "0")} / {String(trace.steps.length).padStart(2, "0")}</span>
-                      <span>{s.timestamp}</span>
-                      <span class="trace-actor">{actorLabels[s.actor] ?? s.actor}</span>
-                    </p>
-                    <h3 class="trace-action"><code>{s.action}</code></h3>
-                    <p class="trace-detail">{s.detail}</p>
-                  </div>
+              {trace.steps.map((s, idx) => {
+                const ru = traceCopyRu[s.action];
+                return (
+                  <div
+                    class={`trace-panel ${idx === 0 ? "is-active" : ""}`}
+                    role="tabpanel"
+                    data-trace-panel={idx}
+                  >
+                    <div class="trace-panel-main">
+                      <p class="mono trace-step-head">
+                        <span>Шаг {String(s.step).padStart(2, "0")} / {String(trace.steps.length).padStart(2, "0")}</span>
+                        <span>{s.timestamp}</span>
+                        <span class="trace-actor">{actorLabels[s.actor] ?? s.actor}</span>
+                      </p>
+                      <h3 class="trace-title">{ru?.title ?? s.action}</h3>
+                      <p class="mono trace-action-code">{s.action}</p>
+                      <p class="trace-detail">{ru?.detail ?? s.detail}</p>
+                    </div>
 
-                  <dl class="trace-state">
-                    <div>
-                      <dt>PaymentOrder</dt>
-                      <dd class="mono">{s.state.orderStatus}</dd>
-                    </div>
-                    <div>
-                      <dt>Transactions</dt>
-                      <dd class="mono">{s.state.transactionCount}</dd>
-                    </div>
-                    <div>
-                      <dt>Membership</dt>
-                      <dd class="mono">{s.state.membershipStatus}</dd>
-                    </div>
-                    <div>
-                      <dt>Job: issue_invite</dt>
-                      <dd class="mono">{s.state.issueInviteJobStatus}</dd>
-                    </div>
-                    <div>
-                      <dt>Job: send_invite_dm</dt>
-                      <dd class="mono">{s.state.sendDmJobStatus ?? "—"}</dd>
-                    </div>
-                    <div>
-                      <dt>Access(u, r, t)</dt>
-                      <dd class="mono">{s.state.effectiveAccess ? "true" : "false"}</dd>
-                    </div>
-                  </dl>
-                </div>
-              ))}
+                    <dl class="trace-state">
+                      <div>
+                        <dt>PaymentOrder</dt>
+                        <dd class="mono">{s.state.orderStatus}</dd>
+                      </div>
+                      <div>
+                        <dt>Transactions</dt>
+                        <dd class="mono">{s.state.transactionCount}</dd>
+                      </div>
+                      <div>
+                        <dt>Membership</dt>
+                        <dd class="mono">{s.state.membershipStatus}</dd>
+                      </div>
+                      <div>
+                        <dt>Job: issue_invite</dt>
+                        <dd class="mono">{s.state.issueInviteJobStatus}</dd>
+                      </div>
+                      <div>
+                        <dt>Job: send_invite_dm</dt>
+                        <dd class="mono">{s.state.sendDmJobStatus ?? "—"}</dd>
+                      </div>
+                      <div>
+                        <dt>Access(u, r, t)</dt>
+                        <dd class="mono">{s.state.effectiveAccess ? "true" : "false"}</dd>
+                      </div>
+                    </dl>
+                  </div>
+                );
+              })}
             </div>
           </div>
 
           <div class="reliability-note">
             <p class="mono">Семантика исполнения: at-least-once, без ложного обещания exactly-once</p>
             <p>
-              В Telegram Bot API у <code>createChatInviteLink</code> и <code>sendMessage</code> нет
-              idempotency key. Поэтому <code>issue_invite</code> и <code>send_invite_dm</code> разделены
-              на отдельные задачи, а при падении воркера после начала неидемпотентного вызова задача
-              переходит в <code>unknown</code> и требует явного решения оператора, а не слепого ретрая.
+              У Telegram Bot API нет idempotency key для <code>createChatInviteLink</code> и
+              <code>sendMessage</code>. Поэтому выдача ссылки и отправка DM разделены на две задачи.
+              Если воркер падает после старта неидемпотентного вызова, истёкшая lease переводит
+              <code>issue_invite</code> в <code>unknown</code> (а устаревший воркер отсекается
+              <code>fencingToken</code>), чтобы оператор сверил факт во внешнем API, а не плодил дубли.
             </p>
           </div>
 
@@ -524,10 +595,11 @@ const resultLabels: Record<string, string> = {
         </div>
 
         <p class="section-intro">
-          Все границы между слоями описаны чистыми <code>@sotajs/core</code> Feature/Port контрактами
-          (без <code>Repository</code>-интерфейсов). Бизнес-правила, политики ретраев и фабрики задач
-          изолированы в <code>domain/</code>; слой <code>application/</code> выполняет только оркестрацию,
-          а активная транзакция БД пробрасывается через <code>AsyncLocalStorage</code>.
+          Контракты между слоями описаны чистыми <code>@sotajs/core</code> Feature/Port
+          (<code>TransactionFeature</code>, <code>BillingFeature</code>, <code>MembershipFeature</code>,
+          <code>DeliveryOutboxFeature</code>) без <code>Repository</code>-интерфейсов. Вся бизнес-логика,
+          политики backoff и фабрики задач живут в <code>domain/</code>; <code>application/</code>
+          выполняет только оркестрацию.
         </p>
 
         <div class="change-grid">
@@ -556,13 +628,20 @@ const resultLabels: Record<string, string> = {
         <div class="wrap">
           <div class="case-section-head">
             <p class="mono case-label">05 / инженерное качество и доказательства</p>
-            <h2 id="evidence">Release gate по бизнес-инвариантам, а не по числу файлов.</h2>
+            <h2 id="evidence">Release gate по бизнес-инвариантам.</h2>
           </div>
 
           <div class="ci-strip mono">
             <div><span class="ci-k">Команда</span><code>bun run typecheck && bun test</code></div>
             <div><span class="ci-k">SQLite + PostgreSQL 16</span><span>30 pass · 0 fail · 163 assertions</span></div>
-            <div><span class="ci-k">Commit</span><span>{trace.sourceCommit}</span></div>
+            <div>
+              <span class="ci-k">Ревизия / CI</span>
+              <span>
+                <a class="inline-link" href={commitUrl} target="_blank" rel="noopener noreferrer">{trace.sourceCommit} ↗</a>
+                {" · "}
+                <a class="inline-link" href={actionsUrl} target="_blank" rel="noopener noreferrer">Actions ↗</a>
+              </span>
+            </div>
             <div><span class="ci-k">Ручной smoke</span><span>I7 (отдельно от CI)</span></div>
           </div>
 
@@ -573,7 +652,7 @@ const resultLabels: Record<string, string> = {
                   <th>ID</th>
                   <th>Граница</th>
                   <th>Бизнес-инвариант</th>
-                  <th>Доказательство в репо</th>
+                  <th>Доказательство</th>
                 </tr>
               </thead>
               <tbody>
@@ -594,9 +673,9 @@ const resultLabels: Record<string, string> = {
           <div class="dx-block">
             <p class="mono dx-kicker">Developer Experience</p>
             <p>
-              Локальная симуляция запускается одной командой <code>bun run start</code> без токенов и БД;
-              единый контрактный прогон на SQLite и PostgreSQL 16 занимает ~1.6 с; для безопасной работы
-              с репозиторием через AI-агентов зафиксированы границы в <code>AGENTS.md</code> и <code>INVARIANTS.md</code>.
+              Локальная симуляция запускается командой <code>bun run start</code> без токенов и БД;
+              полный прогон SQLite + PostgreSQL 16 занимает ~1.6 с; правила изменения домена
+              зафиксированы в <code>AGENTS.md</code> и <code>INVARIANTS.md</code>.
             </p>
           </div>
         </div>
@@ -606,8 +685,16 @@ const resultLabels: Record<string, string> = {
       <section class="case-section wrap" aria-labelledby="operations">
         <div class="case-section-head">
           <p class="mono case-label">06 / операционная модель и компромиссы</p>
-          <h2 id="operations">Как система живёт после деплоя и чего в v1 сознательно нет.</h2>
+          <h2 id="operations">Эксплуатация после деплоя и границы v1.</h2>
         </div>
+
+        <pre class="ops-terminal"><code><span class="term-comment"># 1. Посмотреть зависшие (dead / unknown) задачи доставки с аудитом</span>
+$ bun run ops jobs dead,unknown
+[&#123; "id": "9f2a…", "kind": "send_invite_dm", "status": "dead", "lastError": "403: bot was blocked by the user" &#125;]
+
+<span class="term-comment"># 2. После разблокировки бота перезапустить доставку с записью оператора и причины</span>
+$ bun run ops replay 9f2a… --actor ops:bob --reason "user unblocked bot in support chat"
+&#123; "id": "9f2a…", "status": "pending", "attemptCount": 0 &#125;</code></pre>
 
         <div class="table-wrap">
           <table class="data-table">
@@ -632,12 +719,11 @@ const resultLabels: Record<string, string> = {
 
         <div class="tradeoff-grid">
           <article class="tradeoff">
-            <h3>Почему SQLite по умолчанию, но PostgreSQL доказан контрактом</h3>
+            <h3>Почему SQLite по умолчанию, но PostgreSQL в контракте</h3>
             <p>
-              Для 90% одиночных Telegram-сообществ отдельный кластер БД — лишняя точка отказа и
-              цена сопровождения. Поэтому дефолт — zero-config SQLite в WAL-режиме. Для multi-instance
-              и managed cloud есть <code>PostgresUnitOfWork</code> с <code>FOR UPDATE SKIP LOCKED</code>,
-              проходящий тот же контрактный набор тестов.
+              Для 90% одиночных Telegram-сообществ отдельный кластер БД — лишняя точка отказа.
+              Дефолт — zero-config SQLite (WAL). Для multi-instance и managed cloud подключается
+              <code>PostgresUnitOfWork</code>, проходящий тот же контрактный набор тестов.
             </p>
           </article>
           <article class="tradeoff">
@@ -646,7 +732,7 @@ const resultLabels: Record<string, string> = {
               Для цифрового доступа внутри Telegram платформа требует Telegram Stars (<code>XTR</code>).
               Hosted checkout (Stripe, ЮKassa, Robokassa, Prodamus) поддерживается для внешних каналов
               продаж без самописного сбора карточных данных. Кастомный Mini App checkout осознанно
-              исключён из v1 как интерфейс, не усиливающий надёжность ядра.
+              исключён из v1.
             </p>
           </article>
         </div>
@@ -737,6 +823,11 @@ const resultLabels: Record<string, string> = {
     color: var(--faint);
   }
 
+  .kicker-link,
+  .inline-link {
+    color: var(--signal-text);
+  }
+
   .case-title {
     max-width: 15ch;
     margin-top: clamp(26px, 4vw, 44px);
@@ -825,39 +916,65 @@ const resultLabels: Record<string, string> = {
     color: var(--signal-text);
   }
 
-  .lifecycle-strip {
-    padding-block: 24px 28px;
+  /* Architectural SVG Band */
+  .diagram-band {
+    padding-block: clamp(28px, 4vw, 48px);
     background: var(--paper-2);
     border-bottom: 1px solid var(--line);
   }
 
   .strip-caption {
-    margin-bottom: 14px;
+    margin-bottom: 16px;
     color: var(--faint);
   }
 
-  .strip-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 18px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    color: var(--ink-2);
+  .arch-svg {
+    display: block;
+    width: 100%;
+    height: auto;
   }
 
-  .strip-list li {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 6px;
+  .svg-mono {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.04em;
   }
 
-  .strip-idx {
-    color: var(--signal-text);
+  .svg-serif {
+    font-family: var(--serif);
+    font-size: 20px;
+    font-weight: 500;
+    fill: #221f1b;
+  }
+
+  .svg-body {
+    font-family: var(--sans);
+    font-size: 13.5px;
+    fill: #3d3832;
+  }
+
+  .svg-signal {
+    fill: #b6431d;
+  }
+
+  .svg-dark-signal {
+    fill: #e88354;
+  }
+
+  .svg-muted {
+    fill: #6f685f;
+  }
+
+  .svg-paper {
+    fill: #f4f0e7;
+  }
+
+  .svg-dark-muted {
+    fill: #aca59b;
   }
 
   .case-section {
-    padding-block: clamp(64px, 9vw, 124px);
+    padding-block: clamp(64px, 9vw, 120px);
     border-bottom: 1px solid var(--line);
   }
 
@@ -874,7 +991,7 @@ const resultLabels: Record<string, string> = {
   .case-section-head {
     display: grid;
     gap: 20px;
-    margin-bottom: clamp(32px, 4.5vw, 56px);
+    margin-bottom: clamp(32px, 4.5vw, 52px);
   }
 
   .case-label {
@@ -891,7 +1008,7 @@ const resultLabels: Record<string, string> = {
   .case-section-head h2 {
     max-width: 24ch;
     font-family: var(--serif);
-    font-size: clamp(32px, 5.8vw, 64px);
+    font-size: clamp(32px, 5.8vw, 62px);
     font-weight: 500;
     line-height: 0.96;
     letter-spacing: -0.045em;
@@ -927,6 +1044,10 @@ const resultLabels: Record<string, string> = {
     font-family: var(--mono);
     font-size: 0.88em;
     color: var(--paper);
+  }
+
+  .dark-link {
+    color: oklch(0.76 0.16 35);
   }
 
   .table-wrap {
@@ -1022,7 +1143,7 @@ const resultLabels: Record<string, string> = {
 
   .decision-num {
     color: var(--signal-text);
-    margin-bottom: 18px;
+    margin-bottom: 16px;
   }
 
   .decision h3 {
@@ -1088,7 +1209,7 @@ const resultLabels: Record<string, string> = {
     line-height: 1.5;
   }
 
-  /* Interactive Trace Player */
+  /* Interactive Trace Player (progressive enhancement: all panels visible without JS) */
   .trace-box {
     border: 1px solid oklch(0.36 0.012 75);
     background: oklch(0.15 0.012 70);
@@ -1167,13 +1288,23 @@ const resultLabels: Record<string, string> = {
   }
 
   .trace-panel {
-    display: none;
+    display: grid;
     grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.95fr);
     gap: 28px 40px;
     padding: clamp(22px, 3vw, 34px);
+    border-bottom: 1px solid oklch(0.26 0.012 75);
   }
 
-  .trace-panel.is-active {
+  .trace-panel:last-child {
+    border-bottom: 0;
+  }
+
+  :global(html.js) .trace-panel {
+    display: none;
+    border-bottom: 0;
+  }
+
+  :global(html.js) .trace-panel.is-active {
     display: grid;
   }
 
@@ -1188,19 +1319,25 @@ const resultLabels: Record<string, string> = {
     color: oklch(0.76 0.16 35);
   }
 
-  .trace-action {
+  .trace-title {
     margin-top: 14px;
-    font-family: var(--mono);
-    font-size: clamp(18px, 2vw, 24px);
+    font-family: var(--serif);
+    font-size: clamp(22px, 2.3vw, 28px);
     font-weight: 500;
+    line-height: 1.1;
     color: var(--paper);
+  }
+
+  .trace-action-code {
+    margin-top: 6px;
+    color: oklch(0.62 0.01 82);
   }
 
   .trace-detail {
     margin-top: 14px;
     max-width: 52ch;
-    color: oklch(0.82 0.01 86);
-    font-size: 16px;
+    color: oklch(0.84 0.01 86);
+    font-size: 15.5px;
     line-height: 1.55;
   }
 
@@ -1336,6 +1473,22 @@ const resultLabels: Record<string, string> = {
     font-size: 15px;
     line-height: 1.52;
     max-width: 68ch;
+  }
+
+  .ops-terminal {
+    margin: 0 0 32px;
+    padding: 20px 24px;
+    overflow-x: auto;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.65;
+    border: 1px solid var(--ink);
+  }
+
+  .term-comment {
+    color: oklch(0.64 0.01 82);
   }
 
   .tradeoff-grid {
