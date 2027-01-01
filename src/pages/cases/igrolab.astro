@@ -6,165 +6,91 @@ import { site } from "../../data/site";
 
 const base = import.meta.env.BASE_URL;
 const img = (name: string) => `${base}shots/${name}`;
-const mailto = `mailto:${site.email}?subject=${encodeURIComponent("AI Content Ops: похожий контур")}`;
+const mailto = `mailto:${site.email}?subject=${encodeURIComponent("Контент-завод: похожий контур")}`;
 
-const steps = [
+const heroNotes = [
   {
     n: "01",
-    title: "Карточка продукта",
-    text: "Что известно, откуда и насколько свежо. Один продукт — одна карточка.",
+    title: "5 жанров в одном номере",
+    text: "Лонгрид, база, техно-расследование, инженерный кейс и обзор. Не шаблонный блог, а журнальная модель.",
   },
   {
     n: "02",
-    title: "Проверка",
-    text: "У каждой цифры источник, дата и статус: подтверждено или оценка.",
+    title: "Дизайн-система вместо ручной вёрстки",
+    text: "Страницы собираются из готовых блоков, сеток и плашек достоверности — дизайн не рисуется заново под каждую статью.",
   },
   {
     n: "03",
-    title: "Записка",
-    text: "Ограничение, компромисс, вывод — вместо таблицы характеристик.",
-  },
-  {
-    n: "04",
-    title: "Сценарий",
-    text: "Что читатель думает до и что должен понять после. Путь, а не список разделов.",
-  },
-  {
-    n: "05",
-    title: "Текст",
-    text: "Автор пишет голосом. Система даёт фактуру, структуру и проверки.",
-  },
-  {
-    n: "06",
-    title: "Страница",
-    text: "Дизайн собирается из системы: блоки, сетки, цвета достоверности.",
+    title: "95 страниц за ~8 секунд",
+    text: "Статическая сборка: сайт открывается мгновенно, без CMS-тормозов, и сразу размечен под SEO и AI-поисковики.",
   },
 ];
 
-const ledger = [
+const domains = [
   {
-    material: "Core Ultra 5 225F",
-    checked: "52 факта, 6 проверок структуры",
-    found: "0 ошибок, 0 противоречий",
-    decision: "Опубликовано",
-    tone: "ok",
+    kicker: "Сложный B2B / SaaS",
+    title: "Экспертный маркетинг и пресейл",
+    text: "Вместо видеокарт — ваши продукты, интеграции и тарифы. На выходе: статьи, честные сравнения с конкурентами, калькулятор ROI и КП для клиента.",
   },
   {
-    material: "Ryzen 7 9800X3D",
-    checked: "Цифры и связанные выводы",
-    found: "89 → 95 °C; выводы перестроены",
-    decision: "Исправлено до публикации",
-    tone: "warn",
+    kicker: "Финтех / Право / Консалтинг",
+    title: "Контент с высокой ценой ошибки",
+    text: "Регламенты и цифры проверяются кодом и источниками до публикации. Каждая страница показывает дату аудита — читатель и регулятор видят опору на факты.",
   },
   {
-    material: "Ryzen 9 9950X",
-    checked: "27 фактов, 7 проверок структуры",
-    found: "1 фактическая ошибка; 2 критических противоречия; 4 серьёзных; 6 средних",
-    decision: "Не опубликовано",
-    tone: "stop",
-  },
-  {
-    material: "RTX 5060 Ti 16GB",
-    checked: "16 утверждений, 2+ источника",
-    found: "6 уточнений; 0 блокеров",
-    decision: "Опубликовано",
-    tone: "ok",
+    kicker: "Нишевый e-com / Оборудование",
+    title: "Каталог, подборщик и сметы",
+    text: "Один справочник SKU с допусками питает обзоры, программные сравнения, интерактивный подборщик комплектаций и печатную спецификацию для продаж.",
   },
 ];
 
 const limits = [
   {
-    title: "Не всё проверено автоматически",
-    text: "Часть карточек ещё ждёт ручной проверки. Это следующий шаг, а не готовое обещание.",
+    title: "Голос всегда остаётся за человеком",
+    text: "Завод берёт на себя сбор, сверку, структуру и защиту от противоречий. Финальный тон, авторскую подачу и вердикт всегда подписывает человек.",
   },
   {
-    title: "Нет замера времени",
-    text: "Я не считал стоимость одного материала. Это первый управленческий показатель на таком контуре.",
+    title: "Верификация тяжелее генерации",
+    text: "В открытой базе ИгроЛабы 21 карточка в статусе verified и 90 в draft — контур не прячет неподтверждённые данные. На внедрении сначала закрываем 15–30 ключевых сущностей бизнеса.",
   },
   {
-    title: "Нет своей лаборатории",
-    text: "Цифры производительности — из открытых источников. Собственные замеры — отдельный стенд.",
+    title: "Нет выдуманной окупаемости",
+    text: "На собственном проекте я не замерял себестоимость одной статьи в рублях. В коммерческом пилоте телеметрия времени и правок ставится с первого дня.",
   },
   {
-    title: "Тон проверяет редактор",
-    text: "Факты и структура проверяются системой. Финальный тон и ссылки — человек.",
-  },
-  {
-    title: "Сайт собирается без автопроверок",
-    text: "Сборка проходит, но ошибки на странице ловятся глазами. Для инженерного контента это слабое место.",
-  },
-  {
-    title: "Голос — человек",
-    text: "Система даёт скелет и фактуру. Живой текст появляется после автора.",
-  },
-];
-
-const range = [
-  {
-    kicker: "Лонгрид / 8 шагов",
-    title: "Frametime",
-    text: "Объяснение механики: узнавание → сомнение → метафора → переворот → практика. 7,5 тыс. слов пакета → 3,1 тыс. слов статьи.",
-    image: "igrolab-frametime.webp",
-    href: "https://pekaboyare.ru/articles/how-frametime-works/",
-    link: "Читать лонгрид",
-  },
-  {
-    kicker: "Кейс / 8 шагов",
-    title: "Oasis Node",
-    text: "История решения: запрос → ограничения → альтернативы → выбор → проверка → вывод. Каждый шаг меняет картину, а не добавляет абзац.",
-    image: "igrolab-oasis.webp",
-    href: "https://pekaboyare.ru/builds/silent-llm-workstation",
-    link: "Смотреть кейс",
-  },
-];
-
-const gives = [
-  {
-    title: "Быстрее",
-    text: "Меньше рутины на входе: сбор, сведение, проверка.",
-  },
-  {
-    title: "Повторяемо",
-    text: "Один процесс на все материалы, а не «как получится».",
-  },
-  {
-    title: "Доверчивее",
-    text: "У каждой цифры есть источник, дата и степень уверенности.",
-  },
-  {
-    title: "Переиспользуемо",
-    text: "Знание живёт дольше одной статьи: обзор, сравнение, стоимость владения.",
+    title: "Нет своей лаборатории и авто-QA HTML",
+    text: "Цифры железа берутся из открытых источников и мета-исследований, а финальные страницы референса пока вычитываются глазами — в продакшн-внедрении автотесты маршрутов закладываются в CI.",
   },
 ];
 
 const start = [
   {
     n: "01",
-    title: "Аудит 3 материалов",
-    text: "Где теряется время, какие факты не проверяются и что можно переиспользовать.",
+    title: "Аудит домена и 3–5 материалов (2–5 дней)",
+    text: "Смотрим, где редакция теряет время, какие факты дублируются вручную и какие 2–4 дополнительных продукта можно собирать из тех же данных.",
   },
   {
     n: "02",
-    title: "Пилот на 1–3 материалах",
-    text: "Проходим полный цикл и замеряем время, ошибки и количество правок.",
+    title: "Вертикальный пилот (1–2 недели)",
+    text: "Поднимаем рабочий срез завода на 1–3 сущностях вашего бизнеса: база знаний, правила проверки, сценарий и первые 2–3 выхода. Замеряем время и число правок.",
   },
   {
     n: "03",
-    title: "Внедрение",
-    text: "Фиксируем процесс, роли и инструменты. Обучаем редакцию.",
+    title: "Запуск и передача контура",
+    text: "Фиксируем схемы, проверки в CI, роли и регламент обновлений. Обучаем вашу команду или ведём развитие завода по контракту.",
   },
 ];
-
 ---
 
 <BaseLayout
-  title="ИгроЛаба — кейс: контент-процесс для экспертного сайта"
-  description="Как экспертное издание производит материалы быстрее и без потери доверия: сбор, проверка, аналитическая записка, сценарий, текст, страница."
+  title="ИгроЛаба — шоукейс инженерного контент-завода"
+  description="Как один контент-завод выпускает журнал, справочник с провенансом, программные сравнения, интерактивный конфигуратор и коммерческие сметы без галлюцинаций."
 >
   <Header />
 
   <main id="main">
     <article class="ops">
+      <!-- АКТ 1: ПЕРВЫЙ УДАР ГЛАЗАМИ -->
       <header class="ops-hero">
         <div class="wrap ops-hero-inner">
           <a class="ops-back mono" href={`${base}#projects`}>
@@ -172,47 +98,48 @@ const start = [
           </a>
 
           <div class="ops-kicker mono">
-            <span>Кейс / AI Content Ops</span>
+            <span>Шоукейс · Контент-завод как продукт</span>
             <span>2026</span>
           </div>
 
           <h1 class="ops-title">
-            Контент, который нельзя<br />
-            опубликовать без доказательств.
+            Выглядит как редакция из десяти человек.<br />
+            Работает как контент-завод.
           </h1>
 
           <p class="ops-lede">
-            ИгроЛаба — инженерный журнал о PC-железе. Я построил процесс, в
-            котором система собирает факты, проверяет источники и готовит
-            аналитические записки, а автор пишет голосом и отвечает за вердикт.
-            Ниже — четыре материала и то, что каждый доказал.
+            ИгроЛаба — живое инженерное медиа о PC-железе. Его ведёт не штат
+            копирайтеров, а выстроенный конвейер: система собирает и проверяет
+            факты, держит единую базу знаний, строит сценарии и собирает
+            страницы, а человек отвечает за голос и вердикт. Ниже — что именно
+            выходит с завода и как эта красота получается внутри.
           </p>
 
           <dl class="ops-meta">
             <div>
-              <dt>Роль</dt>
-              <dd>Процесс, редактура, дизайн</dd>
+              <dt>Что выходит</dt>
+              <dd>Журнал · Реестр · Конфигуратор · Сметы</dd>
             </div>
             <div>
               <dt>Стек</dt>
               <dd>Astro · Svelte · Python · LLM</dd>
             </div>
             <div>
-              <dt>Статус</dt>
-              <dd>Live · 99 страниц</dd>
+              <dt>Масштаб</dt>
+              <dd>Live · 95 страниц · ~8 сек сборка</dd>
             </div>
             <div>
-              <dt>Артефакты</dt>
-              <dd>4 материала · 20 сценариев</dd>
+              <dt>Контур</dt>
+              <dd>111 карточек KB · 14 проверок · 6 выходов</dd>
             </div>
           </dl>
 
           <div class="ops-actions">
             <a class="ops-button" href="https://pekaboyare.ru" target="_blank" rel="noopener noreferrer">
-              Открыть журнал <span aria-hidden="true">↗</span>
+              Открыть живой референс <span aria-hidden="true">↗</span>
             </a>
             <a class="ops-button ops-button-ghost" href={`${base}cases/igrolab/walkthrough/`}>
-              Смотреть walkthrough <span aria-hidden="true">→</span>
+              Проход одной статьи <span aria-hidden="true">→</span>
             </a>
             <a class="ops-text-link mono" href="https://github.com/kaizin-lab/pc_hardware_knowledge_base" target="_blank" rel="noopener noreferrer">
               база знаний <span aria-hidden="true">↗</span>
@@ -220,134 +147,472 @@ const start = [
             <a class="ops-text-link mono" href="https://github.com/jefo/pc-build-ontology" target="_blank" rel="noopener noreferrer">
               валидатор сборок <span aria-hidden="true">↗</span>
             </a>
+            <a class="ops-text-link mono" href="https://github.com/kaizin-lab/okb" target="_blank" rel="noopener noreferrer">
+              ОКБ <span aria-hidden="true">↗</span>
+            </a>
           </div>
         </div>
       </header>
 
+      <!-- ПЕРВЫЙ ЭКРАН: ВЫПУСК №001 + ВЫНОСКИ "НА ЧТО СМОТРЕТЬ" -->
       <div class="ops-hero-shot">
         <div class="wrap">
           <figure class="hero-figure">
             <img
               src={img("igrolab-issue.webp")}
-              alt="Обложка первого выпуска ИгроЛабы: тёмный индустриальный интерфейс, заголовок «ФРЕЙМТАЙМ»"
+              alt="Обложка первого выпуска ИгроЛабы: тёмный индустриальный интерфейс, заголовок «ФРЕЙМТАЙМ», пять жанров на одном экране"
               width="1440"
               height="900"
               loading="eager"
             />
             <figcaption class="mono">
-              Выпуск №001 · журнальная модель, пять жанров, 99 страниц
+              Выпуск №001 · стартовая витрина завода: пять жанров, единая дизайн-система, ноль ручной вёрстки
             </figcaption>
           </figure>
+
+          <ol class="hero-callouts">
+            {heroNotes.map((item) => (
+              <li>
+                <span class="mono hero-callout-num">{item.n}</span>
+                <h3>{item.title}</h3>
+                <p>{item.text}</p>
+              </li>
+            ))}
+          </ol>
         </div>
       </div>
 
-      <section class="ops-section wrap" aria-labelledby="pipeline">
+      <!-- АКТ 2: ПРОГУЛКА ПО РАЗНЫМ ВЫПУСКАМ И ФОРМАТАМ -->
+      <section class="ops-section wrap" aria-labelledby="showcase">
         <div class="ops-section-head">
-          <div class="ops-label mono">01 / процесс</div>
-          <h2 id="pipeline">Один материал — шесть шагов.</h2>
+          <div class="ops-label mono">01 / витрина результата</div>
+          <h2 id="showcase">Разные выпуски и жанры. Один конвейер.</h2>
           <p class="ops-section-note">
-            Каждый шаг оставляет след: что собрали, что проверили и что решили.
-            Поэтому можно проверить не только результат, но и путь.
+            Обычный AI-генератор умеет штамповать один унылый шаблон статьи.
+            Здесь один и тот же завод выдаёт лонгриды с графиками, инженерные
+            кейсы, поток новых номеров и карточки с публичным провенансом.
           </p>
         </div>
 
-        <ol class="flow-list">
-          {steps.map((step) => (
-            <li class="flow-step">
-              <div class="flow-top">
-                <span class="flow-num mono">{step.n}</span>
-              </div>
-              <h3>{step.title}</h3>
-              <p>{step.text}</p>
-            </li>
-          ))}
-        </ol>
+        <!-- 01. Лонгрид Frametime -->
+        <article class="material">
+          <div class="material-copy">
+            <div class="material-kicker mono">Формат 01 / лонгрид с графиками</div>
+            <h3>Frametime: почему 120 FPS ощущаются как 40</h3>
+            <p>
+              Девять глав, интерактивная навигация слева, собственные графики
+              фреймтайма и контекстная панель терминов справа. Материал читается
+              как флагманская статья дорогого профильного медиа.
+            </p>
+            <div class="xray-box">
+              <div class="xray-label mono">Как это получилось на заводе</div>
+              <p>
+                Мы не просим модель «напиши статью про FPS». Сначала система
+                собирает аналитический пакет на <strong>7,5 тыс. слов</strong> с
+                привязкой к данным и строит драматургию (сомнение → метафора →
+                переворот → практика). Автор сжимает этот скелет голосом в
+                <strong>3,1 тыс. слов</strong> — без воды и потери фактов.
+              </p>
+            </div>
+            <a class="material-link mono" href="https://pekaboyare.ru/articles/how-frametime-works/" target="_blank" rel="noopener noreferrer">
+              открыть лонгрид <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+          <figure class="material-shot">
+            <img src={img("igrolab-frametime.webp")} alt="Лонгрид Frametime: тёмный макет с 9 главами, графиками фреймтайма и контекстной панелью" width="1440" height="900" loading="lazy" />
+            <figcaption class="mono">Выпуск #105 · 7,5 тыс. слов пакета → 3,1 тыс. слов живого текста</figcaption>
+          </figure>
+        </article>
 
-        <p class="flow-next">
-          <a class="material-link mono" href={`${base}cases/igrolab/walkthrough/`}>
-            полный цикл на одном материале <span aria-hidden="true">→</span>
-          </a>
-        </p>
+        <!-- 02. Инженерный кейс Oasis Node -->
+        <article class="material material-reverse">
+          <div class="material-copy">
+            <div class="material-kicker mono">Формат 02 / инженерный кейс</div>
+            <h3>Oasis Node: бесшумная LLM-станция за $1500</h3>
+            <p>
+              Восемь шагов решения реальной задачи — от запроса и ловушки GPU до
+              расчёта порогов блока питания, точек отказа и полной спецификации
+              с резервом $75.
+            </p>
+            <div class="xray-box">
+              <div class="xray-label mono">Как это получилось на заводе</div>
+              <p>
+                Каждый шаг здесь не «добавляет абзац», а меняет инженерную
+                картину. Ограничения по габаритам, шуму, питанию и бюджету
+                проверяет <strong>детерминированный код</strong>, а не интуиция
+                нейросети — поэтому в тексте нет несовместимых связок.
+              </p>
+            </div>
+            <a class="material-link mono" href="https://pekaboyare.ru/builds/silent-llm-workstation" target="_blank" rel="noopener noreferrer">
+              смотреть кейс <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+          <figure class="material-shot">
+            <img src={img("igrolab-oasis.webp")} alt="Кейс Oasis Node: 8 шагов проектирования бесшумной LLM-станции за $1500" width="1440" height="900" loading="lazy" />
+            <figcaption class="mono">Выпуск #104 · 8 шагов решения + верифицированная спецификация (BOM)</figcaption>
+          </figure>
+        </article>
+
+        <!-- 03. Поток выпусков: Выпуск #004 RX 9050 + Станция наблюдения -->
+        <article class="material">
+          <div class="material-copy">
+            <div class="material-kicker mono">Формат 03 / поток выпусков и сигналов</div>
+            <h3>Не разовая витрина, а живая редакция</h3>
+            <p>
+              После Выпуска №001 конвейер продолжает работать: выходят новые
+              разборы (например, Выпуск №004 про Radeon RX 9050), неподшитые
+              сравнения и главная «Станция наблюдения» с лентой сигналов по
+              рынку, ценам и обновлениям.
+            </p>
+            <div class="xray-box">
+              <div class="xray-label mono">Как это получилось на заводе</div>
+              <p>
+                Каждый новый выпуск собирается по единому процессу из тех же
+                карточек знаний. Когда меняется цена, выходит новый драйвер или
+                конкурент — материал не теряется в архиве, а получает сигнал на
+                обновление.
+              </p>
+            </div>
+            <a class="material-link mono" href="https://pekaboyare.ru/" target="_blank" rel="noopener noreferrer">
+              открыть ленту сигналов <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+          <div class="shot-stack">
+            <figure class="material-shot">
+              <img src={img("igrolab-rx9050.webp")} alt="Выпуск #004: инженерный разбор Radeon RX 9050 92W" width="1440" height="900" loading="lazy" />
+              <figcaption class="mono">Выпуск #004 · Radeon RX 9050 (инженерный разбор)</figcaption>
+            </figure>
+            <figure class="material-shot">
+              <img src={img("igrolab-signals.png")} alt="Главная pekaboyare.ru — Станция наблюдения и лента неподшитых материалов" width="1440" height="900" loading="lazy" />
+              <figcaption class="mono">Главная · Станция наблюдения, неподшитые обзоры и сравнения</figcaption>
+            </figure>
+          </div>
+        </article>
+
+        <!-- 04. Справочник с публичным провенансом -->
+        <article class="material material-reverse">
+          <div class="material-copy">
+            <div class="material-kicker mono">Формат 04 / справочник с провенансом</div>
+            <h3>Доверие выведено прямо на страницу</h3>
+            <p>
+              Посмотрите на зелёную плашку под заголовком RTX 5060 Ti:
+              <em>«Спецификации проверены · аудит 20.06.2026»</em>. Рядом — теги
+              совместимости «Сочетается с…» и полная библиография источников.
+            </p>
+            <div class="xray-box">
+              <div class="xray-label mono">Как это получилось на заводе</div>
+              <p>
+                Это не плашка, пририсованная дизайнером. Статус проверки, дата
+                аудита, 6 уточнений границ и связи совместимости приезжают на
+                страницу напрямую из карточки базы знаний. На Core Ultra 5 225F
+                проверено <strong>52/52 факта</strong> — ноль ошибок.
+              </p>
+            </div>
+            <div class="inline-links">
+              <a class="material-link mono" href="https://pekaboyare.ru/hardware/gpu/nvidia-geforce-rtx-5060-ti/" target="_blank" rel="noopener noreferrer">
+                RTX 5060 Ti <span aria-hidden="true">↗</span>
+              </a>
+              <a class="material-link mono" href="https://pekaboyare.ru/hardware/cpu/intel-core-ultra-5-225f/" target="_blank" rel="noopener noreferrer">
+                Core Ultra 5 225F <span aria-hidden="true">↗</span>
+              </a>
+            </div>
+          </div>
+          <div class="shot-stack">
+            <figure class="material-shot">
+              <img src={img("igrolab-5060ti.webp")} alt="Страница RTX 5060 Ti 16GB с зелёной плашкой аудита 20.06.2026" width="1440" height="900" loading="lazy" />
+              <figcaption class="mono">RTX 5060 Ti · плашка провенанса прямо на странице</figcaption>
+            </figure>
+            <figure class="material-shot">
+              <img src={img("igrolab-225f.webp")} alt="Страница Intel Core Ultra 5 225F: ключ-карта к LGA1851" width="1440" height="900" loading="lazy" />
+              <figcaption class="mono">Core Ultra 5 225F · 52/52 проверенных утверждений</figcaption>
+            </figure>
+          </div>
+        </article>
       </section>
 
-      <section class="ops-section ops-section-tint" aria-labelledby="materials">
+      <!-- ПОВОРОТ СЮЖЕТА: ЖУРНАЛ НЕ ЕДИНСТВЕННЫЙ ПРОДУКТ + СХЕМА 1 -->
+      <section class="ops-section ops-section-tint" aria-labelledby="beyond">
         <div class="wrap">
           <div class="ops-section-head">
-            <div class="ops-label mono">02 / доказательства</div>
-            <h2 id="materials">Четыре материала, четыре доказательства.</h2>
+            <div class="ops-label mono">02 / верхушка айсберга</div>
+            <h2 id="beyond">Журнал — только один из шести выходов завода.</h2>
             <p class="ops-section-note">
-              Не «мы используем AI», а что конкретно произошло с конкретным
-              текстом.
+              Как только факты проверены и лежат в единой базе, из них
+              собираются не только статьи — но и интерактивные инструменты,
+              сравнения и коммерческие документы для продаж.
             </p>
           </div>
 
+          <div class="range-grid">
+            <article class="range-card">
+              <figure>
+                <img src={img("igrolab-configurator.png")} alt="Интерактивный конфигуратор сборок на pekaboyare.ru с инженерным аудитом, TDP 447W и запасом VRM +82%" width="1440" height="900" loading="lazy" />
+              </figure>
+              <div class="range-copy">
+                <div class="material-kicker mono">Интерактивный инструмент</div>
+                <h3>Конфигуратор сборок</h3>
+                <p>
+                  Проверяет совместимость, считает теплопакет (447W) и запас VRM
+                  (+82%) на тех же карточках и правилах, из которых собираются
+                  обзоры.
+                </p>
+                <a class="material-link mono" href="https://pekaboyare.ru/configurator-v3/" target="_blank" rel="noopener noreferrer">
+                  открыть конфигуратор <span aria-hidden="true">↗</span>
+                </a>
+              </div>
+            </article>
+
+            <article class="range-card">
+              <figure>
+                <img src={img("igrolab-estimate.png")} alt="Печатная коммерческая смета мастерской EST-2026-0422-K1 с экспортом в PDF и конфигурацией из 8 компонентов" width="1440" height="900" loading="lazy" />
+              </figure>
+              <div class="range-copy">
+                <div class="material-kicker mono">Прямая монетизация</div>
+                <h3>Коммерческая смета клиенту</h3>
+                <p>
+                  Готовый документ для заказчика сборки: 8 компонентов, цены,
+                  стоимость работ, гарантия, экспорт в PDF и QR-коды связи —
+                  прямо поверх той же базы знаний.
+                </p>
+                <a class="material-link mono" href="https://pekaboyare.ru/estimate/266300-k1/" target="_blank" rel="noopener noreferrer">
+                  посмотреть смету <span aria-hidden="true">↗</span>
+                </a>
+              </div>
+            </article>
+          </div>
+
+          <!-- СХЕМА 1: МУЛЬТИПЛИКАТОР 1 -> 6 (ВЫСОКОУРОВНЕВАЯ SVG-СХЕМА) -->
+          <div class="diagram-block">
+            <div class="diagram-head mono">
+              <span>Схема 01 // Single Source of Truth → Multi-Surface Compilation</span>
+              <span>1 проверенный узел → 6 продуктов</span>
+            </div>
+            <div class="diagram-canvas">
+              <svg viewBox="0 0 1120 340" role="img" aria-label="Схема мультипликатора: один верифицированный узел знаний расходится на 6 продуктов — журнал, реестр, сравнения, конфигуратор, смету и AI-индекс" xmlns="http://www.w3.org/2000/svg">
+                <!-- Left: Single Source of Truth -->
+                <rect x="16" y="76" width="284" height="188" fill="#14171b" stroke="#e6683c" stroke-width="1.5" />
+                <text x="36" y="106" fill="#e6683c" font-family="var(--mono)" font-size="11" letter-spacing="1.2">SINGLE SOURCE OF TRUTH</text>
+                <text x="36" y="138" fill="#f5f1e6" font-family="var(--serif)" font-size="24">1 узел знаний</text>
+                <line x1="36" y1="156" x2="280" y2="156" stroke="#2c3037" stroke-width="1" />
+                <text x="36" y="180" fill="#b7b3a8" font-family="var(--mono)" font-size="11.5">• Карточка KB (Markdown + YAML)</text>
+                <text x="36" y="202" fill="#b7b3a8" font-family="var(--mono)" font-size="11.5">• Мета-исследования (OKB)</text>
+                <text x="36" y="224" fill="#b7b3a8" font-family="var(--mono)" font-size="11.5">• Профили поведения + источники</text>
+                <text x="36" y="246" fill="#7cc79b" font-family="var(--mono)" font-size="11">✓ Проверено один раз</text>
+
+                <!-- Center: Compilation Hub -->
+                <line x1="300" y1="170" x2="380" y2="170" stroke="#e6683c" stroke-width="1.5" />
+                <polygon points="380,165 390,170 380,175" fill="#e6683c" />
+
+                <rect x="392" y="102" width="210" height="136" fill="#14171b" stroke="#4a4f59" stroke-width="1.2" />
+                <text x="412" y="130" fill="#8f9299" font-family="var(--mono)" font-size="10.5" letter-spacing="1.2">СЛОЙ КОМПИЛЯЦИИ</text>
+                <text x="412" y="160" fill="#f5f1e6" font-family="var(--serif)" font-size="20">Правила + Сборка</text>
+                <text x="412" y="188" fill="#b7b3a8" font-family="var(--mono)" font-size="11">Python-валидаторы</text>
+                <text x="412" y="208" fill="#b7b3a8" font-family="var(--mono)" font-size="11">Astro 6 + Svelte 5 (~8с)</text>
+
+                <!-- Fan-out connectors -->
+                <path d="M 602 170 L 656 170 M 656 36 L 656 304" stroke="#4a4f59" stroke-width="1.2" fill="none" />
+                <path d="M 656 36 L 708 36 M 656 90 L 708 90 M 656 144 L 708 144 M 656 198 L 708 198 M 656 252 L 708 252 M 656 304 L 708 304" stroke="#4a4f59" stroke-width="1.2" fill="none" />
+
+                <!-- Right: 6 Outputs -->
+                <g font-family="var(--mono)">
+                  <rect x="710" y="16" width="394" height="40" fill="#14171b" stroke="#2c3037" />
+                  <text x="726" y="40" fill="#e6683c" font-size="11">01</text>
+                  <text x="756" y="40" fill="#f5f1e6" font-family="var(--sans)" font-size="14" font-weight="500">Журнал и лонгриды</text>
+                  <text x="1088" y="40" fill="#8f9299" font-size="10.5" text-anchor="end">/issues/001/ · /articles/</text>
+
+                  <rect x="710" y="70" width="394" height="40" fill="#14171b" stroke="#2c3037" />
+                  <text x="726" y="94" fill="#e6683c" font-size="11">02</text>
+                  <text x="756" y="94" fill="#f5f1e6" font-family="var(--sans)" font-size="14" font-weight="500">Реестр с провенансом</text>
+                  <text x="1088" y="94" fill="#8f9299" font-size="10.5" text-anchor="end">34 страницы · дата аудита</text>
+
+                  <rect x="710" y="124" width="394" height="40" fill="#14171b" stroke="#2c3037" />
+                  <text x="726" y="148" fill="#e6683c" font-size="11">03</text>
+                  <text x="756" y="148" fill="#f5f1e6" font-family="var(--sans)" font-size="14" font-weight="500">Программные сравнения (SEO)</text>
+                  <text x="1088" y="148" fill="#8f9299" font-size="10.5" text-anchor="end">15 пар CPU (/compare/)</text>
+
+                  <rect x="710" y="178" width="394" height="40" fill="#14171b" stroke="#2c3037" />
+                  <text x="726" y="202" fill="#e6683c" font-size="11">04</text>
+                  <text x="756" y="202" fill="#f5f1e6" font-family="var(--sans)" font-size="14" font-weight="500">Интерактивный конфигуратор</text>
+                  <text x="1088" y="202" fill="#8f9299" font-size="10.5" text-anchor="end">/configurator-v3/ + webapp</text>
+
+                  <rect x="710" y="232" width="394" height="40" fill="#14171b" stroke="#2c3037" />
+                  <text x="726" y="256" fill="#e6683c" font-size="11">05</text>
+                  <text x="756" y="256" fill="#f5f1e6" font-family="var(--sans)" font-size="14" font-weight="500">Коммерческая смета клиенту</text>
+                  <text x="1088" y="256" fill="#8f9299" font-size="10.5" text-anchor="end">/estimate/ · экспорт PDF</text>
+
+                  <rect x="710" y="284" width="394" height="40" fill="#14171b" stroke="#2c3037" />
+                  <text x="726" y="308" fill="#e6683c" font-size="11">06</text>
+                  <text x="756" y="308" fill="#f5f1e6" font-family="var(--sans)" font-size="14" font-weight="500">Слой для AI-поиска (GEO)</text>
+                  <text x="1088" y="308" fill="#8f9299" font-size="10.5" text-anchor="end">llms.txt · 4× JSON-LD</text>
+                </g>
+              </svg>
+            </div>
+            <div class="diagram-foot mono">
+              <span>Экономика мультипликатора: стоимость исследования амортизируется на 6 поверхностей</span>
+              <span>Правка 1 факта обновляет весь контур</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- АКТ 3: ПОД КАПОТОМ — ДЛЯ ТЕХ, КТО ШАРИТ В АВТОМАТИЗАЦИЯХ -->
+      <section class="ops-section wrap" aria-labelledby="under-hood">
+        <div class="ops-section-head">
+          <div class="ops-label mono">03 / под капотом · архитектура автоматизации</div>
+          <h2 id="under-hood">Почему эта красота не врёт.</h2>
+          <p class="ops-section-note">
+            Главный риск любого AI-конвейера — тихие галлюцинации. Здесь власть
+            разделена на три дорожки: <strong>LLM предлагает, код запрещает, человек подписывает</strong>.
+          </p>
+        </div>
+
+        <!-- СХЕМА 2: КОНТУР ВЛАСТИ И ПЕТЛЯ БРАКА (3 ДОРОЖКИ) -->
+        <div class="diagram-block">
+          <div class="diagram-head mono">
+            <span>Схема 02 // Разделение власти и контур возврата (Quality Gate Loop)</span>
+            <span>Fail-closed: нет источника → SKIP, не PASS</span>
+          </div>
+          <div class="diagram-canvas">
+            <svg viewBox="0 0 1120 390" role="img" aria-label="Трёхдорожечная архитектура конвейера: детерминированный код, LLM-оркестрация, человек и обратная петля STOP/ROLLBACK" xmlns="http://www.w3.org/2000/svg">
+              <!-- Lane backgrounds -->
+              <rect x="16" y="18" width="1088" height="94" fill="#121614" stroke="#28382e" />
+              <rect x="16" y="124" width="1088" height="94" fill="#14161c" stroke="#2c3345" />
+              <rect x="16" y="230" width="1088" height="94" fill="#191412" stroke="#452c24" />
+
+              <!-- Lane Labels -->
+              <text x="34" y="46" fill="#7cc79b" font-family="var(--mono)" font-size="11" letter-spacing="1.2">ДОРОЖКА 1</text>
+              <text x="34" y="70" fill="#f5f1e6" font-family="var(--serif)" font-size="18">Код (Python)</text>
+              <text x="34" y="92" fill="#8f9299" font-family="var(--mono)" font-size="10">Детерминизм · Запрещает</text>
+
+              <text x="34" y="152" fill="#8ab4f8" font-family="var(--mono)" font-size="11" letter-spacing="1.2">ДОРОЖКА 2</text>
+              <text x="34" y="176" fill="#f5f1e6" font-family="var(--serif)" font-size="18">LLM-агенты</text>
+              <text x="34" y="198" fill="#8f9299" font-family="var(--mono)" font-size="10">Оркестрация · Предлагает</text>
+
+              <text x="34" y="258" fill="#e6683c" font-family="var(--mono)" font-size="11" letter-spacing="1.2">ДОРОЖКА 3</text>
+              <text x="34" y="282" fill="#f5f1e6" font-family="var(--serif)" font-size="18">Человек</text>
+              <text x="34" y="304" fill="#8f9299" font-family="var(--mono)" font-size="10">Редактура · Подписывает</text>
+
+              <!-- Lane 1 boxes (Code) -->
+              <rect x="210" y="34" width="230" height="62" fill="#0d0f11" stroke="#7cc79b" />
+              <text x="226" y="58" fill="#f5f1e6" font-family="var(--sans)" font-size="14" font-weight="500">Схемы YAML + check_links</text>
+              <text x="226" y="78" fill="#8f9299" font-family="var(--mono)" font-size="10.5">целостность графа и полей</text>
+
+              <rect x="490" y="34" width="240" height="62" fill="#0d0f11" stroke="#7cc79b" />
+              <text x="506" y="58" fill="#f5f1e6" font-family="var(--sans)" font-size="14" font-weight="500">Профили поведения O(1)</text>
+              <text x="506" y="78" fill="#8f9299" font-family="var(--mono)" font-size="10.5">26 интентов · CLIFF_DROP → BLOCK</text>
+
+              <rect x="780" y="34" width="300" height="62" fill="#0d0f11" stroke="#7cc79b" />
+              <text x="796" y="58" fill="#f5f1e6" font-family="var(--sans)" font-size="14" font-weight="500">Валидатор PCBO (14 правил)</text>
+              <text x="796" y="78" fill="#8f9299" font-family="var(--mono)" font-size="10.5">физика, VRM, бюджет · SKIP ≠ PASS</text>
+
+              <!-- Lane 2 boxes (LLM) -->
+              <rect x="210" y="140" width="230" height="62" fill="#0d0f11" stroke="#5b7bb2" />
+              <text x="226" y="164" fill="#f5f1e6" font-family="var(--sans)" font-size="14" font-weight="500">Сбор сырья и спеков</text>
+              <text x="226" y="184" fill="#8f9299" font-family="var(--mono)" font-size="10.5">10 источников → 1 карточка</text>
+
+              <rect x="490" y="140" width="240" height="62" fill="#0d0f11" stroke="#f0c040" stroke-width="1.4" />
+              <text x="506" y="164" fill="#f0c040" font-family="var(--sans)" font-size="14" font-weight="600">Fact-Check Gate (23 поля)</text>
+              <text x="506" y="184" fill="#b7b3a8" font-family="var(--mono)" font-size="10.5">KB specs vs body vs 5 источников</text>
+
+              <rect x="780" y="140" width="300" height="62" fill="#0d0f11" stroke="#5b7bb2" />
+              <text x="796" y="164" fill="#f5f1e6" font-family="var(--sans)" font-size="14" font-weight="500">Tension → 2-проходный Arc</text>
+              <text x="796" y="184" fill="#8f9299" font-family="var(--mono)" font-size="10.5">конфликт + QA 100% покрытия KB</text>
+
+              <!-- Lane 3 boxes (Human) -->
+              <rect x="490" y="246" width="240" height="62" fill="#0d0f11" stroke="#e6683c" />
+              <text x="506" y="270" fill="#f5f1e6" font-family="var(--sans)" font-size="14" font-weight="500">Валидация спорных оценок</text>
+              <text x="506" y="290" fill="#8f9299" font-family="var(--mono)" font-size="10.5">право на редакционный СТОП</text>
+
+              <rect x="780" y="246" width="300" height="62" fill="#0d0f11" stroke="#e6683c" stroke-width="1.5" />
+              <text x="796" y="270" fill="#f5f1e6" font-family="var(--sans)" font-size="14" font-weight="500">Голос, компрессия и релиз</text>
+              <text x="796" y="290" fill="#8f9299" font-family="var(--mono)" font-size="10.5">7,5k → 3,1k слов → публикация</text>
+
+              <!-- Horizontal flow arrows -->
+              <line x1="440" y1="65" x2="488" y2="65" stroke="#7cc79b" stroke-width="1.2" />
+              <line x1="730" y1="65" x2="778" y2="65" stroke="#7cc79b" stroke-width="1.2" />
+              <line x1="440" y1="171" x2="488" y2="171" stroke="#5b7bb2" stroke-width="1.2" />
+              <line x1="730" y1="171" x2="778" y2="171" stroke="#5b7bb2" stroke-width="1.2" />
+              <line x1="730" y1="277" x2="778" y2="277" stroke="#e6683c" stroke-width="1.2" />
+
+              <!-- Vertical handoffs -->
+              <line x1="325" y1="140" x2="325" y2="96" stroke="#8f9299" stroke-dasharray="4 3" />
+              <line x1="930" y1="202" x2="930" y2="246" stroke="#e6683c" stroke-width="1.2" />
+
+              <!-- Red STOP / ROLLBACK loop at bottom -->
+              <rect x="16" y="338" width="1088" height="36" fill="#231310" stroke="#e6683c" stroke-width="1.2" />
+              <text x="36" y="360" fill="#f0c040" font-family="var(--mono)" font-size="11.5">↺ КОНТУР ВОЗВРАТА (STOP / ROLLBACK): при ошибке Fact-Check Gate или провале PCBO публикация блокируется до каскадной правки KB и выводов</text>
+            </svg>
+          </div>
+        </div>
+
+        <!-- НАТИВНЫЙ <details> — ИНЖЕНЕРНЫЙ ПАСПОРТ ДЛЯ ТЕХНАРЕЙ -->
+        <details class="eng-passport">
+          <summary class="mono">
+            <span>Открыть инженерный паспорт референса (реальные файлы в GitHub)</span>
+            <span class="eng-toggle" aria-hidden="true">+</span>
+          </summary>
+          <div class="eng-body">
+            <dl class="eng-grid">
+              <div>
+                <dt class="mono">Мета-исследования (OKB)</dt>
+                <dd>
+                  <code>kaizin-lab/okb</code> · <code>RC-01</code> (DDR5 <code>tRFC/tREFI</code>): 4 фильтра отбора данных энтузиастов + сверка с работами CMU и ETH Zurich → формула <code>MO_proxy</code>.
+                </dd>
+              </div>
+              <div>
+                <dt class="mono">База знаний и профили v4.1</dt>
+                <dd>
+                  <code>kaizin-lab/pc_hardware_knowledge_base</code> · 111 карточек Markdown+YAML, <code>evaluate_profiles.py</code> (O(1) по 26 интентам, MECE-якоря, <code>observations</code>).
+                </dd>
+              </div>
+              <div>
+                <dt class="mono">Детерминированная онтология</dt>
+                <dd>
+                  <code>jefo/pc-build-ontology</code> · 7-слойная MBSE-онтология, DAG <code>STATE_0..8</code> (до 3 откатов), 14 проверок в <code>engine/run_all.py</code>, контракт <code>pass_contract.py</code>.
+                </dd>
+              </div>
+              <div>
+                <dt class="mono">Редакционный мост (артефакты)</dt>
+                <dd>
+                  <code>verification_report_arrow_lake_3cpu.md</code> (23 поля + фильтр 5 галлюцинаций LLM) → <code>*-tension.yaml</code> → <code>narrative-arc-ultra7-265f.md</code> (QA покрытия 22/22 = 100%).
+                </dd>
+              </div>
+            </dl>
+            <p class="eng-note">
+              Сам оркестратор и системные промпты агентов остаются закрытым слоем; все перечисленные схемы, валидаторы и промежуточные артефакты открыты в GitHub.
+            </p>
+          </div>
+        </details>
+
+        <!-- ДВА ЖИВЫХ ИНЦИДЕНТА (ДОКАЗАТЕЛЬСТВА КАЧЕСТВА) -->
+        <div class="incidents">
           <article class="material">
             <div class="material-copy">
-              <div class="material-kicker mono">01 / чистая проверка</div>
-              <h3>Core Ultra 5 225F</h3>
-              <p>
-                Материал прошёл проверку без единой ошибки: 52 утверждения,
-                ноль противоречий. Тезис из задания автору дошёл до страницы
-                без потерь.
-              </p>
-              <blockquote>
-                «225F — не финальный процессор, а временный жилец сокета».
-                <cite>задание автору</cite>
-              </blockquote>
-              <p class="material-note">
-                На странице — та же мысль. Это проверка, что система не
-                размывает тезис по дороге.
-              </p>
-              <dl class="proof">
-                <div><dt>Проверено</dt><dd>52/52</dd></div>
-                <div><dt>Ошибок</dt><dd>0</dd></div>
-                <div><dt>Статус</dt><dd>Live</dd></div>
-              </dl>
-              <a class="material-link mono" href="https://pekaboyare.ru/hardware/cpu/intel-core-ultra-5-225f/" target="_blank" rel="noopener noreferrer">
-                открыть материал <span aria-hidden="true">↗</span>
-              </a>
-            </div>
-            <figure class="material-shot">
-              <img src={img("igrolab-225f.webp")} alt="Страница Intel Core Ultra 5 225F: заголовок «ключ-карта к LGA1851»" width="1440" height="900" loading="lazy" />
-              <figcaption class="mono">225F · страница материала</figcaption>
-            </figure>
-          </article>
-
-          <article class="material material-reverse">
-            <div class="material-copy">
-              <div class="material-kicker mono">02 / самокоррекция</div>
+              <div class="material-kicker mono">Инцидент 01 / каскадная самокоррекция</div>
               <h3>Ryzen 7 9800X3D</h3>
               <p>
-                В исходных данных стояло <code>89 °C</code>. Проверка дала
-                95 °C; заодно исправили ещё одну характеристику. Механическая замена
-                оставила бы противоречие: цифра новая, а выводы старые.
+                В исходных данных стояло <code>89 °C</code>. Проверка по странице
+                AMD дала <code>95 °C</code> и поправила ещё один параметр.
+                Механическая замена цифры оставила бы в статье тихое противоречие:
+                число новое, а выводы старые.
               </p>
               <blockquote>
-                «Исправить цифру недостаточно. Нужно перестроить выводы,
-                которые на ней держались».
+                «Исправить цифру недостаточно. Нужно перестроить выводы, которые
+                на ней держались».
                 <cite>правило после инцидента</cite>
               </blockquote>
-              <p class="material-note">
-                Система чинит не строку, а цепочку: где ещё используется
-                эта цифра и что изменится в аргументе.
-              </p>
-              <dl class="proof">
-                <div><dt>Поймано</dt><dd>89 → 95</dd></div>
-                <div><dt>Перестроено</dt><dd>1 цепочка</dd></div>
-                <div><dt>Статус</dt><dd>Исправлено</dd></div>
-              </dl>
             </div>
-            <div class="material-terminal" aria-label="Что изменилось после проверки">
+            <div class="material-terminal" aria-label="Что изменилось после проверки 9800X3D">
               <div class="terminal-top mono">
-                <span>Что изменилось</span>
-                <span>аудит</span>
+                <span>9800X3D · каскадный аудит</span>
+                <span>исправлено</span>
               </div>
               <ul class="terminal-list">
                 <li><span>Было</span><span>89 °C</span></li>
                 <li><span>Стало</span><span>95 °C</span></li>
-                <li><span>Ещё</span><span>исправили характеристику</span></li>
-                <li><span>Перестроили</span><span>выводы, которые держались на 89 °C</span></li>
-                <li><span>Итог</span><span>материал опубликован без противоречия</span></li>
+                <li><span>Ещё</span><span>исправили связанную характеристику</span></li>
+                <li><span>Перестроили</span><span>цепочку выводов, державшихся на 89 °C</span></li>
+                <li><span>Итог</span><span>опубликовано без противоречий</span></li>
               </ul>
               <div class="terminal-foot mono">
                 <span>источник</span>
@@ -356,230 +621,204 @@ const start = [
             </div>
           </article>
 
-          <article class="material">
+          <article class="material material-reverse">
             <div class="material-copy">
-              <div class="material-kicker mono">03 / редакционный стоп</div>
+              <div class="material-kicker mono">Инцидент 02 / завод сам нажал «стоп»</div>
               <h3>Ryzen 9 9950X</h3>
               <p>
-                Материал выглядел готовым, но проверка нашла фактическую ошибку
-                и два критических противоречия. Мы <strong>не опубликовали</strong>
-                его.
+                Материал выглядел полностью готовым к выпуску, но проверка нашла
+                фактическую ошибку и два критических противоречия структуры. Мы
+                <strong>не опубликовали</strong> его.
               </p>
               <blockquote>
-                «Лучше остановить материал, чем объяснять читателю, почему два
-                числа — одно и то же».
+                «Это не провал системы. Это её главная работа: уметь остановить
+                брак до публикации, а не после».
                 <cite>редакционное решение</cite>
               </blockquote>
-              <p class="material-note">
-                Это не провал системы. Это её работа: она умеет сказать «стоп»
-                до публикации, а не после.
-              </p>
-              <dl class="proof">
-                <div><dt>Ошибка</dt><dd>1</dd></div>
-                <div><dt>Критических</dt><dd>2</dd></div>
-                <div><dt>Статус</dt><dd>Стоп</dd></div>
-              </dl>
             </div>
             <div class="material-verdict" aria-label="Решение по материалу 9950X">
               <div class="verdict-top mono">
-                <span>9950X / проверка</span>
+                <span>9950X / гейт публикации</span>
                 <span>стоп</span>
               </div>
               <div class="verdict-status">НЕ<br />ПУБЛИКОВАТЬ</div>
               <ul class="verdict-list">
                 <li><span>Факты</span><span>1 ошибка · 5 замечаний · 3 без подтверждения</span></li>
                 <li><span>Структура</span><span>2 критических · 4 серьёзных · 6 средних</span></li>
-                <li><span>Решение</span><span>сначала исправить, потом решать</span></li>
+                <li><span>Решение</span><span>сначала исправить базу, потом решать</span></li>
               </ul>
             </div>
           </article>
-
-          <article class="material material-reverse">
-            <div class="material-copy">
-              <div class="material-kicker mono">04 / проверка на странице</div>
-              <h3>RTX 5060 Ti 16GB</h3>
-              <p>
-                Проверка видна не в внутреннем отчёте, а на самой странице:
-                читатель видит, что спецификации проверены и когда.
-              </p>
-              <blockquote>
-                «Спецификации проверены · аудит 20.06.2026».
-                <cite>плашка на странице</cite>
-              </blockquote>
-              <p class="material-note">
-                Шесть уточнений — не ошибки, а границы: где источники
-                расходятся, где округление. Они зафиксированы, а не спрятаны.
-              </p>
-              <dl class="proof">
-                <div><dt>Утверждений</dt><dd>16</dd></div>
-                <div><dt>Источников</dt><dd>2+</dd></div>
-                <div><dt>Уточнений</dt><dd>6</dd></div>
-              </dl>
-              <a class="material-link mono" href="https://pekaboyare.ru/hardware/gpu/nvidia-geforce-rtx-5060-ti/" target="_blank" rel="noopener noreferrer">
-                открыть материал <span aria-hidden="true">↗</span>
-              </a>
-            </div>
-            <figure class="material-shot">
-              <img src={img("igrolab-5060ti.webp")} alt="Страница RTX 5060 Ti 16GB с плашкой верификации спецификаций" width="1440" height="900" loading="lazy" />
-              <figcaption class="mono">RTX 5060 Ti · провенанс на странице</figcaption>
-            </figure>
-          </article>
-        </div>
-      </section>
-
-      <section class="ops-section wrap" aria-labelledby="ledger">
-        <div class="ops-section-head">
-          <div class="ops-label mono">03 / след проверки</div>
-          <h2 id="ledger">Что поймали до публикации.</h2>
-          <p class="ops-section-note">
-            Не «всё проверено», а конкретный след: что искали, что нашли, что
-            сделали.
-          </p>
-        </div>
-
-        <div class="ledger">
-          <div class="ledger-row ledger-head mono">
-            <span>Материал</span>
-            <span>Что проверяли</span>
-            <span>Что нашли</span>
-            <span>Решение</span>
-          </div>
-          {ledger.map((row) => (
-            <div class={`ledger-row ledger-${row.tone}`}>
-              <span class="ledger-name">{row.material}</span>
-              <span>{row.checked}</span>
-              <span>{row.found}</span>
-              <span class="ledger-decision">{row.decision}</span>
-            </div>
-          ))}
         </div>
 
         <div class="numbers">
           <div class="number">
-            <div class="number-value">99</div>
-            <div class="number-label">страниц собрано</div>
+            <div class="number-value">95</div>
+            <div class="number-label">страниц в деплое</div>
             <div class="number-note mono">~8 секунд сборка</div>
           </div>
           <div class="number">
-            <div class="number-value">123</div>
-            <div class="number-label">карточки знаний</div>
-            <div class="number-note mono">97 с описанием поведения</div>
-          </div>
-          <div class="number">
-            <div class="number-value">20</div>
-            <div class="number-label">сценариев материалов</div>
-            <div class="number-note mono">6 заданий · 4 проверки</div>
+            <div class="number-value">111</div>
+            <div class="number-label">карточек знаний</div>
+            <div class="number-note mono">97 с профилями поведения</div>
           </div>
           <div class="number">
             <div class="number-value">14</div>
-            <div class="number-label">проверок сборки</div>
+            <div class="number-label">проверок кодом</div>
             <div class="number-note mono">сборка не проходит молча</div>
           </div>
+          <div class="number">
+            <div class="number-value">6</div>
+            <div class="number-label">продуктовых выходов</div>
+            <div class="number-note mono">с одного графа знаний</div>
+          </div>
         </div>
+
+        <p class="flow-next">
+          <a class="material-link mono" href={`${base}cases/igrolab/walkthrough/`}>
+            посмотреть полный проход одной статьи (RX 9050) <span aria-hidden="true">→</span>
+          </a>
+        </p>
       </section>
 
-      <section class="ops-section ops-section-tint" aria-labelledby="range">
+      <!-- АКТ 4: ПРОДУКТ ДЛЯ ВАШЕГО БИЗНЕСА + СХЕМА 3 -->
+      <section class="ops-section ops-section-tint" aria-labelledby="product">
         <div class="wrap">
           <div class="ops-section-head">
-            <div class="ops-label mono">04 / форматы</div>
-            <h2 id="range">Не только обзоры.</h2>
+            <div class="ops-label mono">04 / типовое решение</div>
+            <h2 id="product">Как этот завод переносится на ваш бизнес.</h2>
             <p class="ops-section-note">
-              Один контур — разные жанры. Формат меняется, дисциплина — нет.
+              ИгроЛаба — референсная инсталляция. Ядро конвейера не привязано к
+              компьютерному железу: под ваш домен меняются только данные, правила
+              и визуальные шаблоны.
             </p>
           </div>
 
-          <div class="range-grid">
-            {range.map((item) => (
-              <article class="range-card">
-                <figure>
-                  <img src={img(item.image)} alt={`Материал «${item.title}»`} width="1440" height="900" loading="lazy" />
-                </figure>
-                <div class="range-copy">
-                  <div class="material-kicker mono">{item.kicker}</div>
-                  <h3>{item.title}</h3>
-                  <p>{item.text}</p>
-                  <a class="material-link mono" href={item.href} target="_blank" rel="noopener noreferrer">
-                    {item.link} <span aria-hidden="true">↗</span>
-                  </a>
-                </div>
+          <!-- СХЕМА 3: ИНВАРИАНТНОЕ ЯДРО VS. СЛОЙ ДОМЕНА -->
+          <div class="diagram-block">
+            <div class="diagram-head mono">
+              <span>Схема 03 // Платформенная архитектура (Ядро × Домен клиента)</span>
+              <span>Готовый движок + настройка под вашу нишу</span>
+            </div>
+            <div class="diagram-canvas">
+              <svg viewBox="0 0 1120 264" role="img" aria-label="Двухслойная схема переноса: верхний слой заменяется под домен клиента, нижний слой инвариантного ядра завода остаётся общим" xmlns="http://www.w3.org/2000/svg">
+                <!-- Top Layer: Client Domain (Customizable) -->
+                <rect x="16" y="16" width="1088" height="106" fill="#191412" stroke="#e6683c" stroke-width="1.4" />
+                <text x="36" y="42" fill="#e6683c" font-family="var(--mono)" font-size="11" letter-spacing="1.2">ВЕРХНИЙ СЛОЙ · НАСТРАИВАЕТСЯ ПОД ВАШ ДОМЕН (НА ПИЛОТЕ)</text>
+
+                <rect x="36" y="56" width="244" height="50" fill="#0d0f11" stroke="#452c24" />
+                <text x="50" y="78" fill="#f5f1e6" font-family="var(--sans)" font-size="13.5" font-weight="500">Ваши сущности и прайсы</text>
+                <text x="50" y="96" fill="#8f9299" font-family="var(--mono)" font-size="10">SKU · тарифы · регламенты</text>
+
+                <rect x="304" y="56" width="244" height="50" fill="#0d0f11" stroke="#452c24" />
+                <text x="318" y="78" fill="#f5f1e6" font-family="var(--sans)" font-size="13.5" font-weight="500">Правила вашего бизнеса</text>
+                <text x="318" y="96" fill="#8f9299" font-family="var(--mono)" font-size="10">допуски · формулы · комплаенс</text>
+
+                <rect x="572" y="56" width="244" height="50" fill="#0d0f11" stroke="#452c24" />
+                <text x="586" y="78" fill="#f5f1e6" font-family="var(--sans)" font-size="13.5" font-weight="500">Ваш голос и дизайн</text>
+                <text x="586" y="96" fill="#8f9299" font-family="var(--mono)" font-size="10">редактура · брендовые блоки</text>
+
+                <rect x="840" y="56" width="244" height="50" fill="#0d0f11" stroke="#452c24" />
+                <text x="854" y="78" fill="#f5f1e6" font-family="var(--sans)" font-size="13.5" font-weight="500">Ваши 4–6 выходов</text>
+                <text x="854" y="96" fill="#8f9299" font-family="var(--mono)" font-size="10">блог · каталог · калькулятор · КП</text>
+
+                <!-- Connectors between layers -->
+                <line x1="158" y1="122" x2="158" y2="142" stroke="#8f9299" stroke-dasharray="3 3" />
+                <line x1="426" y1="122" x2="426" y2="142" stroke="#8f9299" stroke-dasharray="3 3" />
+                <line x1="694" y1="122" x2="694" y2="142" stroke="#8f9299" stroke-dasharray="3 3" />
+                <line x1="962" y1="122" x2="962" y2="142" stroke="#8f9299" stroke-dasharray="3 3" />
+
+                <!-- Bottom Layer: Invariant Core -->
+                <rect x="16" y="142" width="1088" height="106" fill="#121614" stroke="#7cc79b" stroke-width="1.4" />
+                <text x="36" y="168" fill="#7cc79b" font-family="var(--mono)" font-size="11" letter-spacing="1.2">НИЖНИЙ СЛОЙ · ИНВАРИАНТНОЕ ЯДРО ЗАВОДА (ГОТОВО ИЗ КОРОБКИ)</text>
+
+                <rect x="36" y="182" width="244" height="50" fill="#0d0f11" stroke="#28382e" />
+                <text x="50" y="204" fill="#f5f1e6" font-family="var(--sans)" font-size="13.5" font-weight="500">Файловая KB + Профили</text>
+                <text x="50" y="222" fill="#8f9299" font-family="var(--mono)" font-size="10">Markdown + YAML · граф связей</text>
+
+                <rect x="304" y="182" width="244" height="50" fill="#0d0f11" stroke="#28382e" />
+                <text x="318" y="204" fill="#f5f1e6" font-family="var(--sans)" font-size="13.5" font-weight="500">Fail-closed валидатор</text>
+                <text x="318" y="222" fill="#8f9299" font-family="var(--mono)" font-size="10">детерминированные проверки</text>
+
+                <rect x="572" y="182" width="244" height="50" fill="#0d0f11" stroke="#28382e" />
+                <text x="586" y="204" fill="#f5f1e6" font-family="var(--sans)" font-size="13.5" font-weight="500">Редакционный мост</text>
+                <text x="586" y="222" fill="#8f9299" font-family="var(--mono)" font-size="10">Fact-Check → Tension → Arc</text>
+
+                <rect x="840" y="182" width="244" height="50" fill="#0d0f11" stroke="#28382e" />
+                <text x="854" y="204" fill="#f5f1e6" font-family="var(--sans)" font-size="13.5" font-weight="500">Быстрая сборка + GEO</text>
+                <text x="854" y="222" fill="#8f9299" font-family="var(--mono)" font-size="10">Astro · Svelte · llms.txt · JSON-LD</text>
+              </svg>
+            </div>
+          </div>
+
+          <div class="domain-grid">
+            {domains.map((item) => (
+              <article class="domain-card">
+                <div class="material-kicker mono">{item.kicker}</div>
+                <h3>{item.title}</h3>
+                <p>{item.text}</p>
               </article>
             ))}
           </div>
         </div>
       </section>
 
-      <section class="ops-section wrap" aria-labelledby="gives">
+      <!-- ЧЕСТНЫЕ ГРАНИЦЫ -->
+      <section class="ops-section wrap" aria-labelledby="limits">
         <div class="ops-section-head">
-          <div class="ops-label mono">05 / что это даёт</div>
-          <h2 id="gives">Четыре вещи, которые меняются для редакции.</h2>
+          <div class="ops-label mono">05 / честные границы</div>
+          <h2 id="limits">Без глянца: что система не делает.</h2>
           <p class="ops-section-note">
-            Не «стало красивее», а что конкретно перестаёт съедать время.
+            Без этого блока кейс превращается в рекламу. С ним — в рабочий
+            инженерный разговор.
           </p>
         </div>
 
-        <div class="gives-grid">
-          {gives.map((item) => (
-            <article class="give">
-              <h3>{item.title}</h3>
-              <p>{item.text}</p>
+        <div class="limit-grid">
+          {limits.map((limit) => (
+            <article class="limit">
+              <h3>{limit.title}</h3>
+              <p>{limit.text}</p>
             </article>
           ))}
         </div>
       </section>
 
-      <section class="ops-section ops-section-tint" aria-labelledby="limits">
+      <!-- КАК СТАРТУЕМ -->
+      <section class="ops-section ops-section-tint" aria-labelledby="start">
         <div class="wrap">
           <div class="ops-section-head">
-            <div class="ops-label mono">06 / границы</div>
-            <h2 id="limits">Что это не доказывает.</h2>
+            <div class="ops-label mono">06 / как начать</div>
+            <h2 id="start">Не «написать 100 статей». Три шага.</h2>
             <p class="ops-section-note">
-              Без этого блока кейс превращается в рекламу. С ним — в рабочий
-              разговор.
+              Сначала — один вертикальный срез на ваших реальных данных, чтобы
+              увидеть качество и экономику вживую.
             </p>
           </div>
 
-          <div class="limit-grid">
-            {limits.map((limit) => (
-              <article class="limit">
-                <h3>{limit.title}</h3>
-                <p>{limit.text}</p>
-              </article>
+          <ol class="start-list">
+            {start.map((item) => (
+              <li>
+                <span class="start-num mono">{item.n}</span>
+                <div>
+                  <h3>{item.title}</h3>
+                  <p>{item.text}</p>
+                </div>
+              </li>
             ))}
-          </div>
+          </ol>
         </div>
-      </section>
-
-      <section class="ops-section wrap" aria-labelledby="start">
-        <div class="ops-section-head">
-          <div class="ops-label mono">07 / как начать</div>
-          <h2 id="start">Не «написать 100 статей». Три шага.</h2>
-          <p class="ops-section-note">
-            Сначала — понять, где редакция тратит время впустую.
-          </p>
-        </div>
-
-        <ol class="start-list">
-          {start.map((item) => (
-            <li>
-              <span class="start-num mono">{item.n}</span>
-              <div>
-                <h3>{item.title}</h3>
-                <p>{item.text}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
       </section>
 
       <section class="case-cta">
         <div class="wrap case-cta-inner">
           <div>
-            <div class="mono">AI Content Ops</div>
-            <h2>Хочешь такой процесс для своего сайта?</h2>
+            <div class="mono">Контент-завод · Типовое решение</div>
+            <h2>Нужен такой контент-завод для вашего бизнеса?</h2>
           </div>
           <div class="case-cta-actions">
             <a class="ops-button" href={mailto}>
-              Обсудить <span aria-hidden="true">↗</span>
+              Обсудить контур <span aria-hidden="true">↗</span>
             </a>
             <a class="ops-text-link mono" href={`${base}#projects`}>
               вернуться к проектам
@@ -624,21 +863,21 @@ const start = [
   }
 
   .ops-title {
-    max-width: 28ch;
+    max-width: 26ch;
     margin-top: clamp(26px, 4vw, 44px);
     font-family: var(--serif);
-    font-size: clamp(40px, 6vw, 84px);
+    font-size: clamp(38px, 5.8vw, 80px);
     font-weight: 500;
-    line-height: 0.94;
+    line-height: 0.95;
     letter-spacing: -0.05em;
   }
 
   .ops-lede {
-    max-width: 58ch;
+    max-width: 62ch;
     margin-top: clamp(26px, 3.5vw, 40px);
     color: var(--ink-2);
     font-size: clamp(17px, 1.7vw, 21px);
-    line-height: 1.45;
+    line-height: 1.46;
   }
 
   .ops-meta {
@@ -678,7 +917,7 @@ const start = [
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 16px 28px;
+    gap: 16px 26px;
     margin-top: 30px;
   }
 
@@ -745,8 +984,45 @@ const start = [
     color: var(--muted);
   }
 
+  .hero-callouts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 28px 0 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--ink);
+    border-left: 1px solid var(--ink);
+    background: var(--paper);
+  }
+
+  .hero-callouts li {
+    padding: 18px 20px 22px;
+    border-right: 1px solid var(--ink);
+    border-bottom: 1px solid var(--ink);
+  }
+
+  .hero-callout-num {
+    color: var(--signal-text);
+  }
+
+  .hero-callouts h3 {
+    margin-top: 10px;
+    font-family: var(--serif);
+    font-size: 20px;
+    font-weight: 500;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+
+  .hero-callouts p {
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 14.5px;
+    line-height: 1.48;
+  }
+
   .ops-section {
-    padding-block: clamp(64px, 9vw, 124px);
+    padding-block: clamp(64px, 9vw, 120px);
     border-bottom: 1px solid var(--line);
   }
 
@@ -759,7 +1035,7 @@ const start = [
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: end;
     gap: 20px 48px;
-    margin-bottom: clamp(36px, 5vw, 64px);
+    margin-bottom: clamp(36px, 5vw, 60px);
   }
 
   .ops-label {
@@ -770,73 +1046,28 @@ const start = [
   }
 
   .ops-section-head h2 {
-    max-width: 24ch;
+    max-width: 22ch;
     font-family: var(--serif);
-    font-size: clamp(34px, 6.4vw, 68px);
+    font-size: clamp(34px, 5.6vw, 64px);
     font-weight: 500;
     line-height: 0.96;
     letter-spacing: -0.045em;
   }
 
   .ops-section-note {
-    max-width: 34ch;
+    max-width: 38ch;
     color: var(--muted);
     font-size: 15.5px;
     line-height: 1.5;
   }
 
-  .flow-list {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    border-top: 1px solid var(--line);
-    border-left: 1px solid var(--line);
-  }
-
-  .flow-step {
-    padding: 18px 22px 28px;
-    border-right: 1px solid var(--line);
-    border-bottom: 1px solid var(--line);
-    background: var(--paper);
-  }
-
-  .flow-top {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 14px;
-    margin-bottom: 36px;
-  }
-
-  .flow-num {
-    color: var(--signal-text);
-  }
-
-  .flow-step h3 {
-    font-family: var(--serif);
-    font-size: clamp(23px, 2.4vw, 30px);
-    font-weight: 500;
-    line-height: 1.05;
-    letter-spacing: -0.03em;
-  }
-
-  .flow-step p {
-    margin-top: 10px;
-    max-width: 34ch;
-    color: var(--muted);
-    font-size: 15px;
-    line-height: 1.5;
-  }
-
+  /* Showcase materials */
   .material {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: clamp(30px, 5vw, 72px);
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    gap: clamp(30px, 5vw, 68px);
     align-items: center;
-    padding-block: clamp(40px, 6vw, 72px);
+    padding-block: clamp(40px, 6vw, 68px);
     border-top: 1px solid var(--line);
   }
 
@@ -850,6 +1081,7 @@ const start = [
   }
 
   .material-reverse .material-shot,
+  .material-reverse .shot-stack,
   .material-reverse .material-terminal,
   .material-reverse .material-verdict {
     order: 1;
@@ -860,12 +1092,12 @@ const start = [
   }
 
   .material-copy h3 {
-    margin-top: 16px;
+    margin-top: 14px;
     font-family: var(--serif);
-    font-size: clamp(34px, 4.2vw, 54px);
+    font-size: clamp(30px, 3.6vw, 46px);
     font-weight: 500;
-    line-height: 0.98;
-    letter-spacing: -0.045em;
+    line-height: 1.02;
+    letter-spacing: -0.04em;
   }
 
   .material-copy p {
@@ -905,34 +1137,30 @@ const start = [
     text-transform: uppercase;
   }
 
-  .material-note {
-    color: var(--muted) !important;
-    font-size: 15px !important;
+  /* X-ray callout next to each screenshot */
+  .xray-box {
+    margin-top: 22px;
+    padding: 16px 18px;
+    border: 1px solid var(--line-strong);
+    border-left: 3px solid var(--signal);
+    background: var(--paper-2);
   }
 
-  .proof {
+  .xray-label {
+    color: var(--signal-text);
+  }
+
+  .xray-box p {
+    margin-top: 8px;
+    font-size: 14.5px;
+    color: var(--ink-2);
+    line-height: 1.52;
+  }
+
+  .inline-links {
     display: flex;
     flex-wrap: wrap;
-    gap: 14px 28px;
-    margin-top: 24px;
-    padding-top: 16px;
-    border-top: 1px solid var(--line);
-  }
-
-  .proof dt {
-    font-family: var(--mono);
-    font-size: 9px;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--faint);
-  }
-
-  .proof dd {
-    margin-top: 2px;
-    font-family: var(--serif);
-    font-size: 24px;
-    line-height: 1;
-    letter-spacing: -0.03em;
+    gap: 24px;
   }
 
   .material-link {
@@ -961,6 +1189,184 @@ const start = [
 
   .material-shot figcaption {
     color: var(--faint);
+  }
+
+  .shot-stack {
+    display: grid;
+    gap: 20px;
+  }
+
+  /* Range 2-col cards (Configurator + Estimate) */
+  .range-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(20px, 3vw, 36px);
+  }
+
+  .range-card {
+    display: grid;
+    gap: 20px;
+    padding: 0 0 24px;
+    border: 1px solid var(--line-strong);
+    background: var(--paper);
+  }
+
+  .range-card figure {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .range-card img {
+    width: 100%;
+    height: auto;
+  }
+
+  .range-copy {
+    padding: 0 24px;
+  }
+
+  .range-copy h3 {
+    margin-top: 12px;
+    font-family: var(--serif);
+    font-size: clamp(26px, 2.8vw, 36px);
+    font-weight: 500;
+    line-height: 1.04;
+    letter-spacing: -0.035em;
+  }
+
+  .range-copy p {
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  /* High-level SVG Diagrams (3 blocks) */
+  .diagram-block {
+    margin-top: clamp(36px, 5vw, 56px);
+    border: 1px solid var(--ink);
+    background: #0d0f11;
+    color: #e8e4da;
+    box-shadow: 10px 10px 0 var(--tint-signal);
+  }
+
+  .ops-section > .wrap > .diagram-block:first-of-type,
+  .ops-section.wrap > .diagram-block:first-of-type {
+    margin-top: 0;
+  }
+
+  .diagram-head,
+  .diagram-foot {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 11px 18px;
+    font-size: 10.5px;
+    color: #8f9299;
+  }
+
+  .diagram-head {
+    border-bottom: 1px solid #2a2d31;
+  }
+
+  .diagram-head span:last-child {
+    color: #f0c040;
+  }
+
+  .diagram-foot {
+    border-top: 1px solid #2a2d31;
+    color: #d9a441;
+  }
+
+  .diagram-canvas {
+    padding: 18px;
+    overflow-x: auto;
+  }
+
+  .diagram-canvas svg {
+    display: block;
+    width: 100%;
+    min-width: 760px;
+    height: auto;
+  }
+
+  /* Collapsible Engineering Passport for tech readers */
+  .eng-passport {
+    margin-top: 28px;
+    border: 1px solid var(--line-strong);
+    background: var(--paper-2);
+  }
+
+  .eng-passport summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 20px;
+    cursor: pointer;
+    color: var(--ink);
+    list-style: none;
+  }
+
+  .eng-passport summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .eng-passport summary:hover {
+    color: var(--signal-text);
+  }
+
+  .eng-toggle {
+    font-size: 16px;
+    color: var(--signal-text);
+    transition: transform 160ms var(--ease);
+  }
+
+  .eng-passport[open] .eng-toggle {
+    transform: rotate(45deg);
+  }
+
+  .eng-body {
+    padding: 0 20px 20px;
+    border-top: 1px solid var(--line);
+  }
+
+  .eng-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 32px;
+    margin-top: 18px;
+  }
+
+  .eng-grid dt {
+    color: var(--signal-text);
+    margin-bottom: 6px;
+  }
+
+  .eng-grid dd {
+    font-size: 14.5px;
+    color: var(--ink-2);
+    line-height: 1.5;
+  }
+
+  .eng-grid code {
+    font-family: var(--mono);
+    font-size: 0.85em;
+    padding: 1px 4px;
+    background: var(--paper-3);
+  }
+
+  .eng-note {
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+
+  /* Incidents & Dark Audit Cards */
+  .incidents {
+    margin-top: clamp(44px, 6vw, 72px);
   }
 
   .material-terminal,
@@ -994,14 +1400,6 @@ const start = [
     color: #d9a441;
   }
 
-  .material-terminal pre {
-    margin: 0;
-    padding: 22px 18px;
-    overflow-x: auto;
-    white-space: pre-wrap;
-    color: #d9d5cb;
-  }
-
   .terminal-list {
     margin: 0;
     padding: 12px 18px;
@@ -1027,14 +1425,6 @@ const start = [
     color: #8f9299;
     text-transform: uppercase;
     letter-spacing: 0.08em;
-  }
-
-  .material-terminal code {
-    font-family: inherit;
-  }
-
-  .verdict-top {
-    color: #8f9299;
   }
 
   .verdict-status {
@@ -1070,61 +1460,7 @@ const start = [
     letter-spacing: 0.08em;
   }
 
-  .ledger {
-    border-top: 1px solid var(--line);
-    border-left: 1px solid var(--line);
-  }
-
-  .ledger-row {
-    display: grid;
-    grid-template-columns: 1.1fr 1.4fr 1.5fr 0.7fr;
-    gap: 0;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .ledger-row > span {
-    padding: 14px 16px;
-    border-right: 1px solid var(--line);
-    font-size: 14.5px;
-    line-height: 1.4;
-  }
-
-  .ledger-head > span {
-    color: var(--faint);
-    font-family: var(--mono);
-    font-size: 10px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-  }
-
-  .ledger-name {
-    font-weight: 560;
-  }
-
-  .ledger-decision {
-    font-family: var(--mono);
-    font-size: 10px !important;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-
-  .ledger-ok .ledger-decision {
-    color: var(--green);
-  }
-
-  .ledger-warn .ledger-decision {
-    color: var(--signal-text);
-  }
-
-  .ledger-stop {
-    background: var(--paper-3);
-  }
-
-  .ledger-stop .ledger-decision {
-    color: var(--signal-text);
-    font-weight: 600;
-  }
-
+  /* Numbers strip */
   .numbers {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1161,53 +1497,46 @@ const start = [
     color: var(--faint);
   }
 
-  .range-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: clamp(20px, 3vw, 36px);
+  .flow-next {
+    margin-top: 28px;
   }
 
-  .range-card {
+  /* Domain transfer cards */
+  .domain-grid {
     display: grid;
-    gap: 20px;
-    padding: 0 0 24px;
-    border: 1px solid var(--line);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 32px;
+    border-top: 1px solid var(--line);
+    border-left: 1px solid var(--line);
+  }
+
+  .domain-card {
+    padding: 24px 24px 28px;
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
     background: var(--paper);
   }
 
-  .range-card figure {
-    border-bottom: 1px solid var(--line);
-  }
-
-  .range-card img {
-    width: 100%;
-    height: auto;
-  }
-
-  .range-copy {
-    padding: 0 24px;
-  }
-
-  .range-copy h3 {
+  .domain-card h3 {
     margin-top: 12px;
     font-family: var(--serif);
-    font-size: clamp(28px, 3vw, 38px);
+    font-size: clamp(22px, 2.2vw, 28px);
     font-weight: 500;
-    line-height: 1;
-    letter-spacing: -0.035em;
+    line-height: 1.08;
+    letter-spacing: -0.03em;
   }
 
-  .range-copy p {
-    margin-top: 12px;
+  .domain-card p {
+    margin-top: 10px;
     color: var(--muted);
     font-size: 15px;
     line-height: 1.5;
   }
 
+  /* Limits */
   .limit-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0;
     border-top: 1px solid var(--line);
     border-left: 1px solid var(--line);
   }
@@ -1227,41 +1556,14 @@ const start = [
   }
 
   .limit p {
-    max-width: 44ch;
+    max-width: 46ch;
     margin-top: 10px;
     color: var(--muted);
     font-size: 15.5px;
     line-height: 1.5;
   }
 
-  .gives-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    border-top: 1px solid var(--line);
-    border-left: 1px solid var(--line);
-  }
-
-  .give {
-    padding: clamp(22px, 3vw, 34px);
-    border-right: 1px solid var(--line);
-    border-bottom: 1px solid var(--line);
-  }
-
-  .give h3 {
-    font-family: var(--serif);
-    font-size: clamp(22px, 2.4vw, 30px);
-    font-weight: 500;
-    line-height: 1.05;
-    letter-spacing: -0.03em;
-  }
-
-  .give p {
-    margin-top: 10px;
-    color: var(--muted);
-    font-size: 15px;
-    line-height: 1.5;
-  }
-
+  /* Start list */
   .start-list {
     margin: 0;
     padding: 0;
@@ -1290,13 +1592,14 @@ const start = [
   }
 
   .start-list p {
-    max-width: 56ch;
+    max-width: 58ch;
     margin-top: 8px;
     color: var(--muted);
     font-size: 15.5px;
     line-height: 1.5;
   }
 
+  /* CTA */
   .case-cta {
     background: var(--ink);
     color: var(--paper);
@@ -1315,7 +1618,7 @@ const start = [
   }
 
   .case-cta h2 {
-    max-width: 26ch;
+    max-width: 24ch;
     margin-top: 18px;
     font-family: var(--serif);
     font-size: clamp(34px, 4.6vw, 58px);
@@ -1344,6 +1647,7 @@ const start = [
     color: oklch(0.76 0.01 86);
   }
 
+  /* Responsive */
   @media (max-width: 980px) {
     .ops-meta {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1360,31 +1664,26 @@ const start = [
       border-top: 1px solid var(--line);
     }
 
+    .hero-callouts,
+    .domain-grid {
+      grid-template-columns: 1fr;
+    }
+
     .material {
       grid-template-columns: 1fr;
     }
 
     .material-reverse .material-copy,
     .material-reverse .material-shot,
+    .material-reverse .shot-stack,
     .material-reverse .material-terminal,
     .material-reverse .material-verdict {
       order: initial;
     }
 
-    .flow-list {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .ledger-row {
-      grid-template-columns: 1fr 1fr;
-    }
-
-    .ledger-head {
-      display: none;
-    }
-
-    .ledger-row > span {
-      border-bottom: 1px solid var(--line);
+    .range-grid,
+    .eng-grid {
+      grid-template-columns: 1fr;
     }
 
     .numbers {
@@ -1401,14 +1700,6 @@ const start = [
       padding-top: 16px;
       border-top: 1px solid var(--line);
     }
-
-    .range-grid {
-      grid-template-columns: 1fr;
-    }
-
-    .gives-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
   }
 
   @media (max-width: 720px) {
@@ -1418,7 +1709,7 @@ const start = [
     }
 
     .ops-title {
-      font-size: clamp(40px, 11vw, 60px);
+      font-size: clamp(36px, 10.5vw, 56px);
     }
 
     .ops-meta {
@@ -1449,15 +1740,7 @@ const start = [
       text-align: right;
     }
 
-    .flow-list {
-      grid-template-columns: 1fr;
-    }
-
     .limit-grid {
-      grid-template-columns: 1fr;
-    }
-
-    .gives-grid {
       grid-template-columns: 1fr;
     }
 
@@ -1472,14 +1755,6 @@ const start = [
   }
 
   @media (max-width: 560px) {
-    .ledger-row {
-      grid-template-columns: 1fr;
-    }
-
-    .ledger-row > span {
-      padding: 10px 12px;
-    }
-
     .numbers {
       grid-template-columns: 1fr;
     }
