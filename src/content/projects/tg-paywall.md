@@ -1,15 +1,15 @@
 ---
 title: TG Paywall
-summary: "Платная подписка без ручной выдачи доступа."
+summary: "Платёж — это ещё не доступ: подписки, права и Transactional Outbox для Telegram."
 category: product
-kind: Fullstack-продукт
+kind: Product & Backend Engineering
 year: 2026
 order: 1
-status: "open source · 4 доменных теста"
-effort: "5 адаптеров"
-stack: ["TypeScript", "Bun", "grammY", "SQLite / Postgres"]
-tests: "4 теста"
-repo: "https://github.com/jefo/sotajs/tree/main/examples/tg-paywall"
+status: "open source · SQLite + PostgreSQL · Outbox"
+effort: "30 тестов · 163 assertions"
+stack: ["TypeScript", "Bun", "grammY", "SQLite", "PostgreSQL", "SotaJS"]
+tests: "30 тестов (SQLite + PG 16)"
+repo: "https://github.com/jefo/tg-paywall"
 caseUrl: "/cases/tg-paywall/"
 cover: "shots/tg-paywall/02-plans.jpg"
 accent: signal
@@ -18,18 +18,12 @@ oss: true
 
 ## Задача
 
-Закрытый канал, платная подписка и ручная работа: проверить оплату,
-добавить человека, не забыть удалить его через месяц.
+Согласовать три независимые системы — платёжного провайдера, бизнес-права доступа (`Membership`) и фактическое членство в Telegram — с учётом повторных вебхуков, пересекающихся подписок и отказов внешнего API.
 
 ## Что внутри
 
-Полный жизненный цикл: план → подписка → оплата → доступ по заявке →
-истечение срока → отзыв доступа. Платёжные провайдеры спрятаны за портами,
-поэтому смена ЮKassa на Stripe не трогает домен. Тексты сообщений
-редактируются из бота: шаблоны с `{{expiresAt}}` и HTML-разметкой.
+Чистые `@sotajs/core` Feature/Port контракты, разделение `PaymentOrder` / `PaymentTransaction` / `Membership` / `DeliveryJob` (Transactional Outbox с lease, fencing token, `429 retry_after` и статусом `unknown`), единый `storage-contract.test.ts` для SQLite и PostgreSQL 16 (`FOR UPDATE SKIP LOCKED`, `pg_advisory_xact_lock`) и CLI оператора (`inspect / jobs / replay / resolve`).
 
 ## Границы
 
-Демо-платежи и mock-провайдер по умолчанию; боевые ключи и вебхуки
-подключаются адаптерами. Четыре доменных теста, без production-метрик
-и без обещаний конверсии.
+Telegram Stars (`XTR`) для цифрового доступа внутри Telegram и fail-closed hosted checkout адаптеры (Stripe, ЮKassa, Robokassa, Prodamus, Mock). Без самописного TMA checkout, рекуррентов и фейковых production-метрик в v1.

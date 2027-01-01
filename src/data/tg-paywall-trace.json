@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 1,
+  "scenario": "payment-telegram-recovery",
+  "sourceCommit": "24b1e8a",
+  "generatedBy": "e2e.integration.test.ts",
+  "steps": [
+    {
+      "step": 1,
+      "timestamp": "2026-06-01T10:00:00.000Z",
+      "actor": "webhook_handler",
+      "action": "verify_and_commit_payment",
+      "result": "ok",
+      "state": {
+        "orderStatus": "paid",
+        "transactionCount": 1,
+        "membershipStatus": "active",
+        "issueInviteJobStatus": "pending",
+        "sendDmJobStatus": null,
+        "effectiveAccess": true
+      },
+      "detail": "Stripe signature verified; PaymentTransaction, Membership, and DeliveryJob(issue_invite) committed in one DB transaction; HTTP 200 OK returned immediately."
+    },
+    {
+      "step": 2,
+      "timestamp": "2026-06-01T10:00:01.000Z",
+      "actor": "telegram_api",
+      "action": "issue_invite_attempt_1",
+      "result": "transient_error",
+      "state": {
+        "orderStatus": "paid",
+        "transactionCount": 1,
+        "membershipStatus": "active",
+        "issueInviteJobStatus": "retry_wait",
+        "sendDmJobStatus": null,
+        "effectiveAccess": true
+      },
+      "detail": "Telegram API returned 503 Service Unavailable. Payment & Membership remain committed; DeliveryJob moved to retry_wait (+2s backoff)."
+    },
+    {
+      "step": 3,
+      "timestamp": "2026-06-01T10:00:02.000Z",
+      "actor": "webhook_handler",
+      "action": "duplicate_webhook_delivery",
+      "result": "deduplicated",
+      "state": {
+        "orderStatus": "paid",
+        "transactionCount": 1,
+        "membershipStatus": "active",
+        "issueInviteJobStatus": "retry_wait",
+        "sendDmJobStatus": null,
+        "effectiveAccess": true
+      },
+      "detail": "Duplicate Stripe event evt_stripe_recovery_001 blocked by UNIQUE(provider, event_id); 0 duplicate transactions or jobs created."
+    },
+    {
+      "step": 4,
+      "timestamp": "2026-06-01T10:00:04.000Z",
+      "actor": "outbox_worker",
+      "action": "issue_invite_retry_succeeded",
+      "result": "ok",
+      "state": {
+        "orderStatus": "paid",
+        "transactionCount": 1,
+        "membershipStatus": "active",
+        "issueInviteJobStatus": "done",
+        "sendDmJobStatus": "pending",
+        "effectiveAccess": true
+      },
+      "detail": "Telegram API recovered; single join-request invite link minted and chained into separate send_invite_dm job."
+    },
+    {
+      "step": 5,
+      "timestamp": "2026-06-01T10:00:05.000Z",
+      "actor": "telegram_api",
+      "action": "send_invite_dm_rate_limited",
+      "result": "rate_limited",
+      "state": {
+        "orderStatus": "paid",
+        "transactionCount": 1,
+        "membershipStatus": "active",
+        "issueInviteJobStatus": "done",
+        "sendDmJobStatus": "retry_wait",
+        "effectiveAccess": true
+      },
+      "detail": "Telegram sendMessage returned 429 (retry_after=5s). Job scheduled for +5s; existing invite link preserved without re-minting."
+    },
+    {
+      "step": 6,
+      "timestamp": "2026-06-01T10:00:10.000Z",
+      "actor": "subscriber",
+      "action": "invite_dm_delivered_and_access_verified",
+      "result": "ok",
+      "state": {
+        "orderStatus": "paid",
+        "transactionCount": 1,
+        "membershipStatus": "active",
+        "issueInviteJobStatus": "done",
+        "sendDmJobStatus": "done",
+        "effectiveAccess": true
+      },
+      "detail": "Subscriber received invite link DM; chat_join_request checkAccessQuery confirms active entitlement for resource -100555."
+    }
+  ]
+}

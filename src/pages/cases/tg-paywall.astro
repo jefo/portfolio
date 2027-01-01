@@ -3,121 +3,255 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 import Header from "../../components/Header.astro";
 import Footer from "../../components/Footer.astro";
 import { site } from "../../data/site";
+import trace from "../../data/tg-paywall-trace.json";
 
 const base = import.meta.env.BASE_URL;
-const img = (name: string) => `${base}shots/tg-paywall/${name}`;
-const repo = "https://github.com/jefo/sotajs/tree/main/examples/tg-paywall";
-const mailto = `mailto:${site.email}?subject=${encodeURIComponent("Похожий сценарий: платная подписка")}`;
+const repo = "https://github.com/jefo/tg-paywall";
+const repoFile = (path: string) => `${repo}/blob/main/${path}`;
+const mailto = `mailto:${site.email}?subject=${encodeURIComponent("Похожий сценарий: подписки и права доступа")}`;
 
-const flow = [
+const lifecycleStrip = [
+  "Deep link",
+  "Тариф",
+  "PaymentOrder",
+  "PaymentTransaction",
+  "Membership",
+  "DeliveryJob (Outbox)",
+  "Join Request",
+  "Напоминание",
+  "Истечение / Отзыв",
+  "Продление",
+];
+
+const roles = [
   {
-    state: "plan",
-    title: "Тариф",
-    text: "Админ создаёт план: цена, срок, канал. План — агрегат с инвариантами, а не строка в меню.",
+    role: "Подписчик",
+    goal: "Оплатить и получить доступ без ручной переписки",
+    system: "Deep link → оплата (Stars / hosted checkout) → статус → заявка → напоминания → продление без бана",
   },
   {
-    state: "pending",
-    title: "Подписка",
-    text: "Пользователь выбирает план. Создаётся Subscription в состоянии pending и ссылка на оплату.",
+    role: "Владелец сообщества",
+    goal: "Управлять монетизацией без разработчика",
+    system: "Тарифы-бандлы (несколько каналов/чатов), правка шаблонов без деплоя, ручной VIP-доступ с аудитом",
   },
   {
-    state: "pay",
-    title: "Оплата",
-    text: "Платёжный адаптер возвращает счёт или ссылку. Провайдер спрятан за портом.",
-  },
-  {
-    state: "active",
-    title: "Подтверждение",
-    text: "Вебхук или демо-шлюз подтверждает платёж. Подписка переходит в active, появляется AccessGrant.",
-  },
-  {
-    state: "join",
-    title: "Доступ",
-    text: "Заявка на вступление одобряется только при активной подписке. Ссылку нельзя переслать и обойти.",
-  },
-  {
-    state: "expired",
-    title: "Истечение",
-    text: "Команда revokeExpiredSubscriptionsCommand находит просроченные подписки, отзывает AccessGrant и снимает доступ через banChatMember. Запуск — по cron или вручную.",
+    role: "Интегратор / инженер",
+    goal: "Запустить, проверить гарантии и безопасно развивать",
+    system: "Локальная симуляция без секретов, SQLite default + PostgreSQL multi-instance, CLI оператора и CI-контракты",
   },
 ];
 
-const features = [
+const productDecisions = [
   {
-    kicker: "01 / payments",
-    title: "Пять адаптеров и Telegram Stars",
-    text: "Stripe, ЮKassa, Robokassa, Prodamus и mock. Отдельный адаптер Telegram Stars. Один порт, разные протоколы и подписи вебхуков.",
+    title: "Заявка на вступление вместо обычной ссылки",
+    text: "Ссылку на join request можно переслать другому человеку — но бот проверяет право доступа конкретного ctx.from.id в момент chat_join_request и одобряет только активного подписчика.",
   },
   {
-    kicker: "02 / access",
-    title: "Доступ по заявке",
-    text: "Не обычная invite-ссылка, а join request: бот проверяет активную подписку в базе и только потом одобряет вход.",
+    title: "Ручной VIP не притворяется платежом",
+    text: "grantManualAccessCommand создаёт Membership и ставит задачу в Outbox напрямую — без фейкового PaymentOrder и с отдельной записью в аудите (source: manual, actorId, reason).",
   },
   {
-    kicker: "03 / lifecycle",
-    title: "Истечение по сроку",
-    text: "Команда для cron или ручного запуска: находит подписки с истёкшим сроком, отзывает AccessGrant и снимает доступ из канала через banChatMember.",
+    title: "Тариф и право доступа — разные сущности",
+    text: "Membership сохраняет snapshot состава ресурсов и planVersion на момент покупки. Если админ позже изменит тариф, условия уже оплативших участников не сломаются.",
   },
   {
-    kicker: "04 / content",
-    title: "Редактор шаблонов",
-    text: "Админ меняет тексты из бота. Плейсхолдеры вроде {{expiresAt}} подставляются в момент отправки, HTML разрешён.",
+    title: "Пересекающиеся подписки не отзывают чужой доступ",
+    text: "Эффективный доступ вычисляется по всем активным основаниям: Access(u, r, t). Истечение тарифа A не выгоняет из канала X, пока действует тариф B — проверка повторяется под блокировкой перед киком.",
   },
   {
-    kicker: "05 / checkout",
-    title: "Оплата в Mini App",
-    text: "Демо-шлюз открывается внутри Telegram: выбор плана, карточка, успешная оплата и возврат в бота.",
+    title: "Продление не теряет оплаченные дни",
+    text: "Повторная оплата продлевает существующий Membership от max(validUntil, now) + durationDays. Кик выполняется через banChatMember + unbanChatMember(only_if_banned: true), чтобы человек мог вернуться.",
   },
   {
-    kicker: "06 / admin",
-    title: "Админский контур",
-    text: "Создание плана, готовая ссылка, рекламный пост и список активных подписок — без отдельной панели.",
+    title: "Шаблоны сообщений меняются без деплоя",
+    text: "Тексты уведомлений (payment_confirmed, expiring_soon, subscription_expired, join_success/declined) хранятся в БД с подстановкой переменных и сбросом к дефолту.",
   },
 ];
 
-const numbers = [
-  { value: "4", label: "доменных теста", note: "18 assertions" },
-  { value: "5 + 1", label: "платёжных адаптеров", note: "плюс Telegram Stars" },
-  { value: "7 + 5", label: "commands + queries", note: "CQRS" },
-  { value: "17", label: "адаптеров", note: "SQLite, Postgres, Telegram" },
+const domainEntities = [
+  {
+    name: "PaymentOrder",
+    role: "Намерение покупки",
+    states: "pending → paid | cancelled | expired | refunded",
+    note: "Фиксирует продукт, сумму и валюту (Money VO). Не хранит провайдера: неудачная попытка у провайдера A не мешает оплатить тот же заказ через B.",
+  },
+  {
+    name: "PaymentTransaction",
+    role: "Финансовая попытка",
+    states: "pending → succeeded | failed | cancelled | refunded",
+    note: "Конкретная операция у провайдера с уникальностью UNIQUE(provider, external_payment_id). Отдельная таблица processed_webhook_events(provider, event_id) дедуплицирует входящие события.",
+  },
+  {
+    name: "Membership",
+    role: "Бизнес-право (Entitlement)",
+    states: "active → expired | revoked",
+    note: "Хранит срок validUntil и snapshot ресурсов. Не смешивается со статусом доставки в Telegram. Бизнес-история изменений пишется в membership_audit_log.",
+  },
+  {
+    name: "DeliveryJob",
+    role: "Transactional Outbox",
+    states: "pending → processing → retry_wait | done | dead | unknown",
+    note: "Атомарно ставится в той же транзакции БД. Разделяет issue_invite, send_invite_dm, revoke_access и send_notification_dm. Защищён lease, fencingToken и отдельным операционным аудитом.",
+  },
 ];
 
-const limits = [
+const failureScenarios = [
   {
-    title: "Демо-платежи",
-    text: "По умолчанию работает mock-провайдер и локальный шлюз. Боевые ключи, подписи и вебхуки подключаются через адаптеры, но не входят в демо.",
+    scenario: "Поддельный или просроченный webhook",
+    guarantee: "Fail-closed 401 через timingSafeEqual; у Stripe проверяется 5-минутное окно timestamp.",
+    proof: "webhook-verifier.test.ts",
   },
   {
-    title: "Четыре теста",
-    text: "Тесты покрывают доменный сценарий подписки: создание, оплату, истечение и ручной отзыв. End-to-end через Telegram API не автоматизирован.",
+    scenario: "Подмена суммы или валюты",
+    guarantee: "Money VO (XTR 1:1, фиат 2 знака) + assertPaymentMatches блокируют несоответствие до коммита.",
+    proof: "domain.test.ts",
   },
   {
-    title: "Планировщик",
-    text: "Команда истечения есть, но cron в поставку не входит: её нужно повесить на планировщик или вызывать вручную.",
+    scenario: "Двойной или параллельный webhook",
+    guarantee: "Двухуровневая дедупликация в БД: (provider, event_id) и (provider, external_payment_id).",
+    proof: "storage-contract.test.ts",
   },
   {
-    title: "Только Telegram",
-    text: "AccessGrant уже описывает ресурс и тип, но Discord, веб-портал и бандлы — это следующий слой, а не текущая поставка.",
+    scenario: "Сбой Telegram API (503 / 429)",
+    guarantee: "Вебхук уже вернул 200 OK; Outbox-воркер повторяет с учётом retry_after и backoff, не пересоздавая ссылку при ретрае DM.",
+    proof: "e2e.integration.test.ts",
   },
   {
-    title: "Хранилище",
-    text: "По умолчанию нужен Postgres; без DATABASE_URL сервис работает без состояния. SQLite включается через DATABASE_TYPE=sqlite и SQLITE_PATH.",
+    scenario: "Падение воркера после старта внешнего вызова",
+    guarantee: "Неидемпотентный issue_invite при истечении lease переходит в unknown (не слепой ретрай); устаревший воркер отсекается fencingToken.",
+    proof: "e2e.integration.test.ts",
   },
   {
-    title: "Без метрик",
-    text: "Это инфраструктура и демо-стенд, а не боевая инсталляция. Конверсии, выручки и числа подписчиков здесь нет.",
+    scenario: "Постоянная ошибка (403 bot blocked)",
+    guarantee: "Задача сразу уходит в dead без пустых ретраев; оператор разбирает через CLI и запускает replay с аудитом.",
+    proof: "e2e.integration.test.ts",
   },
 ];
+
+const changeCost = [
+  {
+    code: "Задача A",
+    kind: "Техническая вариативность",
+    title: "Подключить нового платёжного провайдера",
+    changes: [
+      "Новый адаптер под SotaJS PaymentFeature",
+      "Верификация подписи и нормализация события в webhook-verifier.ts",
+      "Регистрация в paywall.composition.ts и контрактный тест провайдера",
+    ],
+    stable: [
+      "PaymentOrder, PaymentTransaction и Money VO",
+      "Сценарий подтверждения, Outbox и выдача доступа",
+    ],
+  },
+  {
+    code: "Задача B",
+    kind: "Техническая вариативность",
+    title: "Перейти с SQLite на PostgreSQL (multi-instance)",
+    changes: [
+      "Реализация SotaJS storage-портов в PostgresUnitOfWork (AsyncLocalStorage + FOR UPDATE SKIP LOCKED + pg_advisory_xact_lock)",
+      "Переключение DATABASE_TYPE=postgres в composition root",
+      "Прогон того же storage-contract.test.ts на реальном PostgreSQL 16",
+    ],
+    stable: [
+      "Весь слой domain/ и все команды/воркеры application/",
+      "Ни одного Repository-интерфейса: контракт — чистые SotaJS Feature/Port",
+    ],
+  },
+  {
+    code: "Задача C",
+    kind: "Изменение продуктовой модели",
+    title: "Продавать бандл из нескольких каналов/чатов",
+    changes: [
+      "Изменение самой доменной модели: Plan.resources[] (snapshot + version) и эффективный доступ Access(u, r, t)",
+      "Атомарная постановка per-resource DeliveryJob на каждый канал бандла",
+      "Реальный коммит эволюции ядра: 7152bfd → 24b1e8a",
+    ],
+    stable: [
+      "Показывает границу между сменным адаптером и настоящим изменением продукта",
+    ],
+  },
+];
+
+const invariants = [
+  {
+    id: "I1",
+    boundary: "Payments",
+    rule: "Fail-closed подписи вебхуков (Stripe 5m window) и точная сверка суммы/валюты через Money VO",
+    file: "webhook-verifier.test.ts · domain.test.ts",
+    path: "webhook-verifier.test.ts",
+  },
+  {
+    id: "I2",
+    boundary: "Payments",
+    rule: "Разделение Order / Transaction (повторная оплата другим провайдером) и 2-уровневая дедупликация в БД",
+    file: "domain.test.ts · storage-contract.test.ts",
+    path: "storage-contract.test.ts",
+  },
+  {
+    id: "I3",
+    boundary: "Entitlements",
+    rule: "Эффективный доступ Access(u, r, t): истечение одного Membership не кикает при наличии второго активного",
+    file: "domain.test.ts · e2e.integration.test.ts",
+    path: "e2e.integration.test.ts",
+  },
+  {
+    id: "I4",
+    boundary: "Outbox",
+    rule: "Атомарный webhook → 200 OK → async recovery (503 / 429 retry_after); ретрай DM не создаёт дубль ссылки",
+    file: "e2e.integration.test.ts · failure-recovery-trace.json",
+    path: "artifacts/failure-recovery-trace.json",
+  },
+  {
+    id: "I5",
+    boundary: "Crash safety",
+    rule: "Fencing token отсекает stale-воркер; crash после externalCallStartedAt переводит issue_invite в unknown",
+    file: "domain.test.ts · e2e.integration.test.ts",
+    path: "domain/delivery-job.aggregate.ts",
+  },
+  {
+    id: "I6",
+    boundary: "Storage & Concurrency",
+    rule: "Единый storage-contract.test.ts проходит на SQLite и PostgreSQL 16 (rollback, claim, parallel webhooks/renewals)",
+    file: "storage-contract.test.ts",
+    path: "storage-contract.test.ts",
+  },
+];
+
+const opsMatrix = [
+  { capability: "Истечение подписок и напоминания (с персистентной дедупликацией)", status: "Реализовано", detail: "Встроенный scheduler в index.ts + команды для внешнего cron в serverless" },
+  { capability: "Outbox worker: lease, fencing, backoff + jitter, Telegram 429 retry_after", status: "Реализовано", detail: "application/workers/outbox-worker.ts" },
+  { capability: "Кик без пермабана (banChatMember + unbanChatMember only_if_banned: true)", status: "Реализовано", detail: "Понимание семантики Telegram Bot API: не удаляет незабаненных" },
+  { capability: "Диагностика пользователя, просмотр dead/unknown, replay и resolve с аудитом", status: "Реализовано", detail: "bun run ops inspect | jobs | replay | resolve" },
+  { capability: "PostgreSQL multi-instance (FOR UPDATE SKIP LOCKED + advisory xact lock)", status: "Реализовано", detail: "Проверено в CI на postgres:16-alpine" },
+  { capability: "Live Telegram UI smoke (реальный BOT_TOKEN и права админа в канале)", status: "Ручной чеклист (I7)", detail: "docs/CLIENT_HANDOVER.md — не смешивается с CI" },
+  { capability: "Самописный TMA checkout, автосписания (рекурренты), промокоды, BI-метрики", status: "Не входит в v1", detail: "Осознанное ограничение scope: внутри Telegram — Stars, снаружи — hosted checkout" },
+];
+
+const actorLabels: Record<string, string> = {
+  payment_provider: "Payment Provider",
+  webhook_handler: "Webhook Handler",
+  outbox_worker: "Outbox Worker",
+  telegram_api: "Telegram API",
+  subscriber: "Subscriber",
+};
+
+const resultLabels: Record<string, string> = {
+  ok: "OK",
+  deduplicated: "DEDUPLICATED",
+  transient_error: "503 TRANSIENT",
+  rate_limited: "429 RETRY_AFTER",
+};
 ---
 
 <BaseLayout
-  title="TG Paywall — кейс: платная подписка на Telegram-канал"
-  description="Разбор TG Paywall: жизненный цикл подписки, доступ по заявке, авто-истечение, шесть платёжных адаптеров и оплата в Mini App."
+  title="TG Paywall — кейс: платежи, права доступа и Transactional Outbox для Telegram"
+  description="Разбор TG Paywall: разделение PaymentOrder, PaymentTransaction, Membership и DeliveryJob Outbox, трасса восстановления после отказа Telegram API, контракты SQLite и PostgreSQL 16."
 >
   <Header />
 
   <main id="main">
     <article class="case">
+      <!-- 00 / HERO -->
       <header class="case-hero">
         <div class="wrap case-hero-inner">
           <a class="case-back mono" href={`${base}#projects`}>
@@ -125,333 +259,405 @@ const limits = [
           </a>
 
           <div class="case-kicker mono">
-            <span>Кейс / Telegram</span>
-            <span>2026</span>
+            <span>Case Study / Product & Backend Engineering</span>
+            <span>2026 · commit {trace.sourceCommit}</span>
           </div>
 
           <h1 class="case-title">
-            Платный доступ,<br />
-            который закрывается сам.
+            Платёж — это ещё<br />
+            не доступ.
           </h1>
 
           <p class="case-lede">
-            TG Paywall — open-source инфраструктура подписки на закрытый канал.
-            Бот принимает оплату, выдаёт доступ через заявку и снимает его,
-            когда срок закончился. Типичный заказ для ботодела, собранный как
-            домен, а не как набор обработчиков.
+            Open-source система управления подписками и правами доступа для закрытых
+            Telegram-сообществ. Основная инженерная задача — согласовать три независимые
+            системы (платёжного провайдера, бизнес-право доступа и фактическое членство
+            в Telegram) при повторных вебхуках, пересекающихся тарифах и отказах внешнего API.
           </p>
 
           <dl class="case-meta">
             <div>
               <dt>Роль</dt>
-              <dd>Архитектура, домен, бот, TMA-демо</dd>
+              <dd>Product & Backend Engineering</dd>
+            </div>
+            <div>
+              <dt>Домен</dt>
+              <dd>Payments · Entitlements · Outbox</dd>
             </div>
             <div>
               <dt>Стек</dt>
-              <dd>TypeScript · Bun · grammY · SQLite / Postgres</dd>
+              <dd>TypeScript · Bun · grammY · SQLite / PostgreSQL 16</dd>
             </div>
             <div>
-              <dt>Статус</dt>
-              <dd>Open source · демо-платежи</dd>
-            </div>
-            <div>
-              <dt>Лицензия</dt>
-              <dd>MIT</dd>
+              <dt>Поставка</dt>
+              <dd>Open-source reference · MIT</dd>
             </div>
           </dl>
 
           <div class="case-actions">
             <a class="case-button" href={repo} target="_blank" rel="noopener noreferrer">
-              Смотреть код <span aria-hidden="true">↗</span>
+              Смотреть репозиторий <span aria-hidden="true">↗</span>
+            </a>
+            <a class="case-text-link mono" href="#reliability">
+              к интерактивной трассе сбоя <span aria-hidden="true">↓</span>
             </a>
             <a class="case-text-link mono" href={mailto}>
-              обсудить похожий сценарий <span aria-hidden="true">↗</span>
+              обсудить похожую задачу <span aria-hidden="true">↗</span>
             </a>
           </div>
         </div>
       </header>
 
-      <div class="case-hero-shot">
+      <!-- LIFECYCLE STRIP -->
+      <div class="lifecycle-strip" aria-label="Сквозной пользовательский путь">
         <div class="wrap">
-          <figure class="hero-figure">
-            <img
-              src={img("02-plans.jpg")}
-              alt="Экран выбора тарифа в Telegram: Career Accelerator за 2990 рублей и Lifetime Legend за 14990 рублей"
-              width="576"
-              height="1280"
-              loading="eager"
-              decoding="async"
-            />
-            <figcaption class="mono">
-              Демо-бот: два формата участия, оплата внутри Telegram
-            </figcaption>
-          </figure>
-        </div>
-      </div>
-
-      <section class="case-section wrap" aria-labelledby="task">
-        <div class="case-section-head">
-          <p class="mono case-label">01 / задача</p>
-          <h2 id="task">Подписка — это не кнопка «Оплатить».</h2>
-        </div>
-
-        <div class="task-grid">
-          <blockquote class="task-quote">
-            «Оплатил» — начало работы. Настоящая задача — удержать вместе
-            состояние, срок и доступ, когда человек уже ушёл из бота.
-          </blockquote>
-
-          <div class="task-copy">
-            <p>
-              Эксперт продаёт доступ в закрытый канал. В ручном режиме нужно
-              проверять чеки, добавлять людей, помнить даты и удалять тех, у
-              кого подписка закончилась.
-            </p>
-            <p>
-              Ошибка в любую сторону стоит денег: пустил без оплаты — потерял
-              выручку; забыл удалить — потерял контроль над контентом.
-            </p>
-            <p>
-              Поэтому сценарий заканчивается не сообщением «оплачено», а
-              состоянием <code>active</code> и записью <code>AccessGrant</code>,
-              которую потом можно отозвать.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <section class="case-section case-section-tint" aria-labelledby="flow">
-        <div class="wrap">
-          <div class="case-section-head">
-            <p class="mono case-label">02 / сценарий</p>
-            <h2 id="flow">Шесть шагов от тарифа до удаления.</h2>
-          </div>
-
-          <ol class="flow-list">
-            {flow.map((step, index) => (
-              <li class="flow-step">
-                <div class="flow-top">
-                  <span class="flow-num mono">{String(index + 1).padStart(2, "0")}</span>
-                  <code class="flow-state">{step.state}</code>
-                </div>
-                <h3>{step.title}</h3>
-                <p>{step.text}</p>
+          <p class="mono strip-caption">Сквозной сценарий (demo / mock по умолчанию, live-провайдеры через порты)</p>
+          <ol class="strip-list mono">
+            {lifecycleStrip.map((item, idx) => (
+              <li>
+                <span class="strip-idx">{String(idx + 1).padStart(2, "0")}</span>
+                <span>{item}</span>
               </li>
             ))}
           </ol>
         </div>
-      </section>
+      </div>
 
-      <section class="case-section wrap" aria-labelledby="inside">
+      <!-- 01 / PRODUCT CONTEXT -->
+      <section class="case-section wrap" aria-labelledby="context">
         <div class="case-section-head">
-          <p class="mono case-label">03 / что внутри</p>
-          <h2 id="inside">Не бот с кнопками, а инфраструктура доступа.</h2>
+          <p class="mono case-label">01 / продуктовый контекст</p>
+          <h2 id="context">Три роли и пять решений, которые определяют архитектуру.</h2>
         </div>
 
-        <div class="feature-grid">
-          {features.map((feature) => (
-            <article class="feature">
-              <p class="mono feature-kicker">{feature.kicker}</p>
-              <h3>{feature.title}</h3>
-              <p>{feature.text}</p>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Участник</th>
+                <th>Задача</th>
+                <th>Что обеспечивает система</th>
+              </tr>
+            </thead>
+            <tbody>
+              {roles.map((r) => (
+                <tr>
+                  <td class="cell-strong">{r.role}</td>
+                  <td>{r.goal}</td>
+                  <td class="cell-muted">{r.system}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="decision-grid">
+          {productDecisions.map((d, i) => (
+            <article class="decision">
+              <p class="mono decision-num">{String(i + 1).padStart(2, "0")}</p>
+              <h3>{d.title}</h3>
+              <p>{d.text}</p>
             </article>
           ))}
         </div>
       </section>
 
-      <section class="case-section case-section-ink" aria-labelledby="architecture">
+      <!-- 02 / LIFECYCLE & DOMAIN MODEL -->
+      <section class="case-section case-section-tint" aria-labelledby="model">
         <div class="wrap">
           <div class="case-section-head">
-            <p class="mono case-label">04 / архитектура</p>
-            <h2 id="architecture">Домен не знает, что такое Telegram.</h2>
+            <p class="mono case-label">02 / модель продукта</p>
+            <h2 id="model">Четыре независимых факта вместо одного статуса «оплачено».</h2>
+          </div>
+
+          <p class="section-intro">
+            Заказ может существовать без оплаты. Платёж может быть подтверждён, когда Telegram
+            недоступен. VIP-доступ может быть выдан вручную без платежа. Склеивание этих фактов
+            в одну сущность — главный источник неконсистентности в платёжных ботах.
+          </p>
+
+          <div class="entity-grid">
+            {domainEntities.map((e) => (
+              <article class="entity-card">
+                <div class="entity-head">
+                  <code class="entity-name">{e.name}</code>
+                  <span class="mono entity-role">{e.role}</span>
+                </div>
+                <p class="mono entity-states">{e.states}</p>
+                <p class="entity-note">{e.note}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <!-- 03 / RELIABILITY & INTERACTIVE REAL TRACE -->
+      <section class="case-section case-section-ink" id="reliability" aria-labelledby="reliability-heading">
+        <div class="wrap">
+          <div class="case-section-head">
+            <p class="mono case-label">03 / надёжность и сбои</p>
+            <h2 id="reliability-heading">Деньги списаны. Telegram API упал. Что теперь?</h2>
           </div>
 
           <p class="arch-lede">
-            Порты и адаптеры: платёжный провайдер, база и Telegram подключаются
-            снаружи. Внутри — агрегаты с инвариантами и use cases, которые
-            можно проверить без сети.
+            Ниже — не декоративная симуляция, а воспроизведение реального trace-артефакта
+            <code>artifacts/failure-recovery-trace.json</code>, который генерируется при прогоне
+            <code>e2e.integration.test.ts</code> на детерминированных часах (<code>ManualClock</code>).
           </p>
 
-          <div class="arch-diagram" aria-label="Слои архитектуры">
-            <div class="arch-row">
-              <p class="arch-label mono">driving</p>
-              <div class="arch-items">
-                <span>grammY bot</span>
-                <span>webhook server</span>
-                <span>TMA demo</span>
+          <div class="trace-box" data-trace-player>
+            <div class="trace-toolbar">
+              <div class="mono trace-meta">
+                <span>scenario: {trace.scenario}</span>
+                <span>commit: {trace.sourceCommit}</span>
+                <span>source: {trace.generatedBy}</span>
+              </div>
+              <div class="trace-controls">
+                <button type="button" class="trace-nav mono" data-trace-prev aria-label="Предыдущий шаг">← назад</button>
+                <button type="button" class="trace-nav mono" data-trace-next aria-label="Следующий шаг">дальше →</button>
               </div>
             </div>
-            <div class="arch-row">
-              <p class="arch-label mono">application</p>
-              <div class="arch-items">
-                <span>7 commands</span>
-                <span>5 queries</span>
-                <span>7 features</span>
-              </div>
+
+            <div class="trace-tabs" role="tablist" aria-label="Шаги сценария восстановления">
+              {trace.steps.map((s, idx) => (
+                <button
+                  type="button"
+                  role="tab"
+                  class={`trace-tab mono ${idx === 0 ? "is-active" : ""}`}
+                  aria-selected={idx === 0 ? "true" : "false"}
+                  data-trace-tab={idx}
+                >
+                  <span class="tab-num">{String(s.step).padStart(2, "0")}</span>
+                  <span class="tab-res" data-result={s.result}>{resultLabels[s.result] ?? s.result}</span>
+                </button>
+              ))}
             </div>
-            <div class="arch-row arch-row-domain">
-              <p class="arch-label mono">domain</p>
-              <div class="arch-items">
-                <span>Plan</span>
-                <span>Subscription</span>
-                <span>AccessGrant</span>
-              </div>
-            </div>
-            <div class="arch-row">
-              <p class="arch-label mono">driven</p>
-              <div class="arch-items">
-                <span>SQLite</span>
-                <span>Postgres</span>
-                <span>Telegram API</span>
-                <span>payments</span>
-              </div>
+
+            <div class="trace-panels">
+              {trace.steps.map((s, idx) => (
+                <div
+                  class={`trace-panel ${idx === 0 ? "is-active" : ""}`}
+                  role="tabpanel"
+                  data-trace-panel={idx}
+                >
+                  <div class="trace-panel-main">
+                    <p class="mono trace-step-head">
+                      <span>Шаг {String(s.step).padStart(2, "0")} / {String(trace.steps.length).padStart(2, "0")}</span>
+                      <span>{s.timestamp}</span>
+                      <span class="trace-actor">{actorLabels[s.actor] ?? s.actor}</span>
+                    </p>
+                    <h3 class="trace-action"><code>{s.action}</code></h3>
+                    <p class="trace-detail">{s.detail}</p>
+                  </div>
+
+                  <dl class="trace-state">
+                    <div>
+                      <dt>PaymentOrder</dt>
+                      <dd class="mono">{s.state.orderStatus}</dd>
+                    </div>
+                    <div>
+                      <dt>Transactions</dt>
+                      <dd class="mono">{s.state.transactionCount}</dd>
+                    </div>
+                    <div>
+                      <dt>Membership</dt>
+                      <dd class="mono">{s.state.membershipStatus}</dd>
+                    </div>
+                    <div>
+                      <dt>Job: issue_invite</dt>
+                      <dd class="mono">{s.state.issueInviteJobStatus}</dd>
+                    </div>
+                    <div>
+                      <dt>Job: send_invite_dm</dt>
+                      <dd class="mono">{s.state.sendDmJobStatus ?? "—"}</dd>
+                    </div>
+                    <div>
+                      <dt>Access(u, r, t)</dt>
+                      <dd class="mono">{s.state.effectiveAccess ? "true" : "false"}</dd>
+                    </div>
+                  </dl>
+                </div>
+              ))}
             </div>
           </div>
 
-          <div class="arch-notes">
-            <div>
-              <h3>Смена платежки — одна строка</h3>
-              <p>
-                Провайдер выбирается в composition root. Домен и сценарий
-                подписки остаются прежними, меняется только адаптер.
-              </p>
-            </div>
-            <div>
-              <h3>Тесты без базы и сети</h3>
-              <p>
-                Доменный сценарий проверяется на in-memory адаптерах: создать
-                план, оплатить, дождаться истечения, отозвать доступ.
-              </p>
-            </div>
-            <div>
-              <h3>Доступ как сущность</h3>
-              <p>
-                <code>AccessGrant</code> связывает пользователя, ресурс и
-                подписку. Поэтому доступ можно выдавать, отзывать и расширять
-                на несколько ресурсов.
-              </p>
-            </div>
+          <div class="reliability-note">
+            <p class="mono">Семантика исполнения: at-least-once, без ложного обещания exactly-once</p>
+            <p>
+              В Telegram Bot API у <code>createChatInviteLink</code> и <code>sendMessage</code> нет
+              idempotency key. Поэтому <code>issue_invite</code> и <code>send_invite_dm</code> разделены
+              на отдельные задачи, а при падении воркера после начала неидемпотентного вызова задача
+              переходит в <code>unknown</code> и требует явного решения оператора, а не слепого ретрая.
+            </p>
+          </div>
+
+          <div class="table-wrap table-wrap-dark">
+            <table class="data-table data-table-dark">
+              <thead>
+                <tr>
+                  <th>Failure scenario</th>
+                  <th>Проверяемая гарантия</th>
+                  <th>Тест</th>
+                </tr>
+              </thead>
+              <tbody>
+                {failureScenarios.map((f) => (
+                  <tr>
+                    <td class="cell-strong">{f.scenario}</td>
+                    <td>{f.guarantee}</td>
+                    <td class="mono cell-code">
+                      <a href={repoFile(f.proof)} target="_blank" rel="noopener noreferrer">{f.proof} ↗</a>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       </section>
 
-      <section class="case-section wrap" aria-labelledby="screens">
+      <!-- 04 / ARCHITECTURE & COST OF CHANGE -->
+      <section class="case-section wrap" aria-labelledby="architecture">
         <div class="case-section-head">
-          <p class="mono case-label">05 / экраны</p>
-          <h2 id="screens">Путь от приветствия до активной подписки.</h2>
+          <p class="mono case-label">04 / архитектура и стоимость изменений</p>
+          <h2 id="architecture">Где достаточно сменить адаптер, а где меняется продукт.</h2>
         </div>
 
-        <div class="screen-grid">
-          <figure class="screen">
-            <img
-              src={img("01-welcome.jpg")}
-              alt="Приветствие бота с кнопками Premium Membership, Участие (Legacy) и Мой статус"
-              width="576"
-              height="1280"
-              loading="lazy"
-              decoding="async"
-            />
-            <figcaption>
-              <span class="mono">01</span>
-              Вход: приветствие, форматы участия и статус.
-            </figcaption>
-          </figure>
+        <p class="section-intro">
+          Все границы между слоями описаны чистыми <code>@sotajs/core</code> Feature/Port контрактами
+          (без <code>Repository</code>-интерфейсов). Бизнес-правила, политики ретраев и фабрики задач
+          изолированы в <code>domain/</code>; слой <code>application/</code> выполняет только оркестрацию,
+          а активная транзакция БД пробрасывается через <code>AsyncLocalStorage</code>.
+        </p>
 
-          <figure class="screen">
-            <img
-              src={img("03-tma.jpg")}
-              alt="Оплата в Telegram Mini App: два тарифа и кнопка Продолжить за 2990 рублей"
-              width="576"
-              height="1280"
-              loading="lazy"
-              decoding="async"
-            />
-            <figcaption>
-              <span class="mono">02</span>
-              Checkout в Mini App, без перехода в браузер.
-            </figcaption>
-          </figure>
-
-          <figure class="screen">
-            <img
-              src={img("05-active.jpg")}
-              alt="Сообщение об успешной оплате: доступ активирован до 29 апреля 2026 и кнопка Вступить в канал"
-              width="576"
-              height="1280"
-              loading="lazy"
-              decoding="async"
-            />
-            <figcaption>
-              <span class="mono">03</span>
-              Подписка активна, доступ выдан до конкретной даты.
-            </figcaption>
-          </figure>
-
-          <figure class="screen">
-            <img
-              src={img("06-template.jpg")}
-              alt="Редактор шаблона payment_confirmed в боте: текущий текст с переменной expiresAt и инструкция"
-              width="576"
-              height="1280"
-              loading="lazy"
-              decoding="async"
-            />
-            <figcaption>
-              <span class="mono">04</span>
-              Админ правит текст сообщения прямо в боте.
-            </figcaption>
-          </figure>
-        </div>
-      </section>
-
-      <section class="case-section case-section-tint" aria-labelledby="facts">
-        <div class="wrap">
-          <div class="case-section-head">
-            <p class="mono case-label">06 / что проверяемо</p>
-            <h2 id="facts">Цифры из репозитория, не из презентации.</h2>
-          </div>
-
-          <div class="numbers">
-            {numbers.map((number) => (
-              <div class="number">
-                <p class="number-value">{number.value}</p>
-                <p class="number-label">{number.label}</p>
-                <p class="number-note mono">{number.note}</p>
+        <div class="change-grid">
+          {changeCost.map((c) => (
+            <article class="change-card">
+              <div class="change-top mono">
+                <span class="change-code">{c.code}</span>
+                <span>{c.kind}</span>
               </div>
-            ))}
-          </div>
-
-          <ul class="check-list">
-            <li>Доменные тесты запускаются командой <code>bun test</code> на in-memory адаптерах.</li>
-            <li>Сценарий не зависит от хранилища: есть адаптеры SQLite и Postgres.</li>
-            <li>Вебхуки пяти провайдеров сведены к одному use case подтверждения оплаты; Telegram Stars — отдельный адаптер.</li>
-            <li>Шаблоны сообщений хранятся в базе и переопределяются без деплоя.</li>
-            <li>В репозитории есть README, быстрый старт и схема архитектуры.</li>
-          </ul>
-        </div>
-      </section>
-
-      <section class="case-section wrap" aria-labelledby="limits">
-        <div class="case-section-head">
-          <p class="mono case-label">07 / границы</p>
-          <h2 id="limits">Что этот кейс не обещает.</h2>
-        </div>
-
-        <div class="limit-grid">
-          {limits.map((limit) => (
-            <article class="limit">
-              <h3>{limit.title}</h3>
-              <p>{limit.text}</p>
+              <h3>{c.title}</h3>
+              <p class="mono change-sub">Что меняется</p>
+              <ul>
+                {c.changes.map((item) => <li>{item}</li>)}
+              </ul>
+              <p class="mono change-sub">Что остаётся стабильным</p>
+              <ul class="change-stable">
+                {c.stable.map((item) => <li>{item}</li>)}
+              </ul>
             </article>
           ))}
         </div>
       </section>
 
+      <!-- 05 / ENGINEERING QUALITY & RELEASE GATE -->
+      <section class="case-section case-section-tint" aria-labelledby="evidence">
+        <div class="wrap">
+          <div class="case-section-head">
+            <p class="mono case-label">05 / инженерное качество и доказательства</p>
+            <h2 id="evidence">Release gate по бизнес-инвариантам, а не по числу файлов.</h2>
+          </div>
+
+          <div class="ci-strip mono">
+            <div><span class="ci-k">Команда</span><code>bun run typecheck && bun test</code></div>
+            <div><span class="ci-k">SQLite + PostgreSQL 16</span><span>30 pass · 0 fail · 163 assertions</span></div>
+            <div><span class="ci-k">Commit</span><span>{trace.sourceCommit}</span></div>
+            <div><span class="ci-k">Ручной smoke</span><span>I7 (отдельно от CI)</span></div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Граница</th>
+                  <th>Бизнес-инвариант</th>
+                  <th>Доказательство в репо</th>
+                </tr>
+              </thead>
+              <tbody>
+                {invariants.map((inv) => (
+                  <tr>
+                    <td class="mono cell-signal">{inv.id}</td>
+                    <td class="mono">{inv.boundary}</td>
+                    <td>{inv.rule}</td>
+                    <td class="mono cell-code">
+                      <a href={repoFile(inv.path)} target="_blank" rel="noopener noreferrer">{inv.file} ↗</a>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="dx-block">
+            <p class="mono dx-kicker">Developer Experience</p>
+            <p>
+              Локальная симуляция запускается одной командой <code>bun run start</code> без токенов и БД;
+              единый контрактный прогон на SQLite и PostgreSQL 16 занимает ~1.6 с; для безопасной работы
+              с репозиторием через AI-агентов зафиксированы границы в <code>AGENTS.md</code> и <code>INVARIANTS.md</code>.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 06 / OPERATIONS & TRADE-OFFS -->
+      <section class="case-section wrap" aria-labelledby="operations">
+        <div class="case-section-head">
+          <p class="mono case-label">06 / операционная модель и компромиссы</p>
+          <h2 id="operations">Как система живёт после деплоя и чего в v1 сознательно нет.</h2>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Возможность</th>
+                <th>Статус</th>
+                <th>Комментарий</th>
+              </tr>
+            </thead>
+            <tbody>
+              {opsMatrix.map((row) => (
+                <tr>
+                  <td class="cell-strong">{row.capability}</td>
+                  <td class="mono">{row.status}</td>
+                  <td class="cell-muted">{row.detail}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="tradeoff-grid">
+          <article class="tradeoff">
+            <h3>Почему SQLite по умолчанию, но PostgreSQL доказан контрактом</h3>
+            <p>
+              Для 90% одиночных Telegram-сообществ отдельный кластер БД — лишняя точка отказа и
+              цена сопровождения. Поэтому дефолт — zero-config SQLite в WAL-режиме. Для multi-instance
+              и managed cloud есть <code>PostgresUnitOfWork</code> с <code>FOR UPDATE SKIP LOCKED</code>,
+              проходящий тот же контрактный набор тестов.
+            </p>
+          </article>
+          <article class="tradeoff">
+            <h3>Почему Telegram Stars + hosted checkout и нет TMA в v1</h3>
+            <p>
+              Для цифрового доступа внутри Telegram платформа требует Telegram Stars (<code>XTR</code>).
+              Hosted checkout (Stripe, ЮKassa, Robokassa, Prodamus) поддерживается для внешних каналов
+              продаж без самописного сбора карточных данных. Кастомный Mini App checkout осознанно
+              исключён из v1 как интерфейс, не усиливающий надёжность ядра.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <!-- CTA -->
       <section class="case-cta">
         <div class="wrap case-cta-inner">
           <div>
             <p class="mono case-label">Дальше</p>
-            <h2>Нужен платный доступ, подписка или похожий жизненный цикл?</h2>
+            <h2>Нужна надёжная система подписок, биллинга или интеграции внешних API?</h2>
           </div>
           <div class="case-cta-actions">
             <a class="case-button case-button-light" href={mailto}>
@@ -468,6 +674,33 @@ const limits = [
 
   <Footer />
 </BaseLayout>
+
+<script>
+  const player = document.querySelector("[data-trace-player]");
+  if (player) {
+    const tabs = Array.from(player.querySelectorAll<HTMLButtonElement>("[data-trace-tab]"));
+    const panels = Array.from(player.querySelectorAll<HTMLElement>("[data-trace-panel]"));
+    const prevBtn = player.querySelector<HTMLButtonElement>("[data-trace-prev]");
+    const nextBtn = player.querySelector<HTMLButtonElement>("[data-trace-next]");
+    let current = 0;
+
+    const activate = (idx: number) => {
+      current = (idx + tabs.length) % tabs.length;
+      tabs.forEach((t, i) => {
+        const active = i === current;
+        t.classList.toggle("is-active", active);
+        t.setAttribute("aria-selected", active ? "true" : "false");
+      });
+      panels.forEach((p, i) => {
+        p.classList.toggle("is-active", i === current);
+      });
+    };
+
+    tabs.forEach((tab, i) => tab.addEventListener("click", () => activate(i)));
+    prevBtn?.addEventListener("click", () => activate(current - 1));
+    nextBtn?.addEventListener("click", () => activate(current + 1));
+  }
+</script>
 
 <style>
   .case {
@@ -497,7 +730,8 @@ const limits = [
   .case-kicker {
     display: flex;
     justify-content: space-between;
-    gap: 16px;
+    flex-wrap: wrap;
+    gap: 12px 16px;
     padding-bottom: 14px;
     border-bottom: 1px solid var(--line);
     color: var(--faint);
@@ -514,11 +748,11 @@ const limits = [
   }
 
   .case-lede {
-    max-width: 58ch;
+    max-width: 62ch;
     margin-top: clamp(26px, 3.5vw, 40px);
     color: var(--ink-2);
     font-size: clamp(17px, 1.7vw, 21px);
-    line-height: 1.45;
+    line-height: 1.48;
   }
 
   .case-meta {
@@ -591,27 +825,35 @@ const limits = [
     color: var(--signal-text);
   }
 
-  .case-hero-shot {
-    padding-block: clamp(36px, 5vw, 64px);
-    background: var(--tint-signal);
+  .lifecycle-strip {
+    padding-block: 24px 28px;
+    background: var(--paper-2);
     border-bottom: 1px solid var(--line);
   }
 
-  .hero-figure {
-    display: grid;
-    justify-items: center;
-    gap: 16px;
+  .strip-caption {
+    margin-bottom: 14px;
+    color: var(--faint);
   }
 
-  .hero-figure img {
-    width: auto;
-    max-height: min(72vh, 760px);
-    border: 1px solid var(--ink);
-    background: var(--paper);
+  .strip-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--ink-2);
   }
 
-  .hero-figure figcaption {
-    color: var(--muted);
+  .strip-list li {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  .strip-idx {
+    color: var(--signal-text);
   }
 
   .case-section {
@@ -631,14 +873,11 @@ const limits = [
 
   .case-section-head {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: end;
-    gap: 20px 48px;
-    margin-bottom: clamp(36px, 5vw, 64px);
+    gap: 20px;
+    margin-bottom: clamp(32px, 4.5vw, 56px);
   }
 
   .case-label {
-    grid-column: 1 / -1;
     padding-bottom: 12px;
     border-bottom: 1px solid currentColor;
     color: var(--faint);
@@ -652,528 +891,569 @@ const limits = [
   .case-section-head h2 {
     max-width: 24ch;
     font-family: var(--serif);
-    font-size: clamp(34px, 6.4vw, 68px);
+    font-size: clamp(32px, 5.8vw, 64px);
     font-weight: 500;
     line-height: 0.96;
     letter-spacing: -0.045em;
   }
 
-  .task-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-    gap: clamp(36px, 6vw, 90px);
-    align-items: start;
-  }
-
-  .task-quote {
-    max-width: 24ch;
-    font-family: var(--serif);
-    font-size: clamp(28px, 3.4vw, 44px);
-    line-height: 1.1;
-    letter-spacing: -0.035em;
-  }
-
-  .task-copy {
-    display: grid;
-    gap: 16px;
-    max-width: 54ch;
+  .section-intro {
+    max-width: 65ch;
+    margin-bottom: clamp(28px, 4vw, 44px);
     color: var(--muted);
     font-size: 16.5px;
     line-height: 1.55;
   }
 
-  .task-copy code,
-  .arch-notes code,
-  .check-list code {
+  .section-intro code,
+  .tradeoff code,
+  .dx-block code,
+  .ci-strip code {
     font-family: var(--mono);
-    font-size: 0.9em;
+    font-size: 0.88em;
     color: var(--ink-2);
-  }
-
-  .flow-list {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    border-top: 1px solid var(--line);
-    border-left: 1px solid var(--line);
-  }
-
-  .flow-step {
-    padding: 18px 22px 28px;
-    border-right: 1px solid var(--line);
-    border-bottom: 1px solid var(--line);
-    background: var(--paper);
-  }
-
-  .flow-top {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 14px;
-    margin-bottom: 36px;
-  }
-
-  .flow-num {
-    color: var(--signal-text);
-  }
-
-  .flow-state {
-    padding: 3px 7px;
-    border: 1px solid var(--line-strong);
-    font-family: var(--mono);
-    font-size: 10px;
-    letter-spacing: 0.04em;
-    color: var(--muted);
-  }
-
-  .flow-step h3 {
-    font-family: var(--serif);
-    font-size: clamp(23px, 2.4vw, 30px);
-    font-weight: 500;
-    line-height: 1.05;
-    letter-spacing: -0.03em;
-  }
-
-  .flow-step p {
-    margin-top: 10px;
-    max-width: 34ch;
-    color: var(--muted);
-    font-size: 15px;
-    line-height: 1.5;
-  }
-
-  .feature-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0;
-    border-top: 1px solid var(--line);
-    border-left: 1px solid var(--line);
-  }
-
-  .feature {
-    padding: clamp(22px, 3vw, 34px);
-    border-right: 1px solid var(--line);
-    border-bottom: 1px solid var(--line);
-  }
-
-  .feature-kicker {
-    color: var(--signal-text);
-  }
-
-  .feature h3 {
-    margin-top: 22px;
-    font-family: var(--serif);
-    font-size: clamp(24px, 2.5vw, 32px);
-    font-weight: 500;
-    line-height: 1.04;
-    letter-spacing: -0.03em;
-  }
-
-  .feature p:last-child {
-    margin-top: 10px;
-    max-width: 42ch;
-    color: var(--muted);
-    font-size: 15.5px;
-    line-height: 1.5;
   }
 
   .arch-lede {
-    max-width: 60ch;
-    margin-bottom: clamp(32px, 4vw, 52px);
+    max-width: 64ch;
+    margin-bottom: clamp(28px, 4vw, 44px);
     color: oklch(0.8 0.01 86);
-    font-size: 17px;
+    font-size: 16.5px;
     line-height: 1.55;
   }
 
-  .arch-diagram {
-    border-top: 1px solid oklch(0.33 0.012 75);
+  .arch-lede code,
+  .reliability-note code {
+    font-family: var(--mono);
+    font-size: 0.88em;
+    color: var(--paper);
   }
 
-  .arch-row {
-    display: grid;
-    grid-template-columns: 150px minmax(0, 1fr);
-    gap: 24px;
-    align-items: baseline;
-    padding: 18px 0;
-    border-bottom: 1px solid oklch(0.33 0.012 75);
+  .table-wrap {
+    overflow-x: auto;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
   }
 
-  .arch-label {
-    color: oklch(0.64 0.01 82);
+  .table-wrap-dark {
+    margin-top: 40px;
+    border-color: oklch(0.33 0.012 75);
   }
 
-  .arch-items {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 10px;
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 15px;
+    line-height: 1.48;
   }
 
-  .arch-items span {
-    padding: 5px 9px;
-    border: 1px solid oklch(0.38 0.012 75);
+  .data-table th {
+    padding: 12px 16px 12px 0;
+    border-bottom: 1px solid var(--line-strong);
     font-family: var(--mono);
     font-size: 11px;
-    letter-spacing: 0.04em;
-    color: oklch(0.86 0.008 86);
-  }
-
-  .arch-row-domain .arch-items span {
-    border-color: var(--signal);
-    color: oklch(0.82 0.12 40);
-  }
-
-  .arch-notes {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 28px 40px;
-    margin-top: clamp(36px, 5vw, 56px);
-  }
-
-  .arch-notes h3 {
-    font-family: var(--serif);
-    font-size: 23px;
     font-weight: 500;
-    line-height: 1.08;
-    letter-spacing: -0.025em;
-  }
-
-  .arch-notes p {
-    margin-top: 10px;
-    color: oklch(0.76 0.01 86);
-    font-size: 15px;
-    line-height: 1.5;
-  }
-
-  .arch-notes code {
-    color: oklch(0.88 0.008 86);
-  }
-
-  .screen-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: clamp(16px, 2vw, 28px);
-    align-items: start;
-  }
-
-  .screen {
-    display: grid;
-    gap: 12px;
-  }
-
-  .screen img {
-    width: 100%;
-    height: auto;
-    border: 1px solid var(--line-strong);
-    background: var(--paper-2);
-    filter: grayscale(1) contrast(1.02);
-    transition: filter 400ms var(--ease);
-  }
-
-  .screen:hover img {
-    filter: none;
-  }
-
-  .screen figcaption {
-    display: grid;
-    gap: 5px;
-    color: var(--muted);
-    font-size: 13.5px;
-    line-height: 1.4;
-  }
-
-  .screen figcaption .mono {
-    color: var(--signal-text);
-  }
-
-  .numbers {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    border-top: 1px solid var(--line);
-  }
-
-  .number {
-    padding: 16px 20px 0;
-    border-left: 1px solid var(--line);
-  }
-
-  .number:first-child {
-    padding-left: 0;
-    border-left: 0;
-  }
-
-  .number-value {
-    font-family: var(--serif);
-    font-size: clamp(38px, 4.4vw, 58px);
-    font-weight: 500;
-    line-height: 0.95;
-    letter-spacing: -0.045em;
-  }
-
-  .number-label {
-    margin-top: 8px;
-    color: var(--ink-2);
-    font-size: 14px;
-  }
-
-  .number-note {
-    margin-top: 4px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
     color: var(--faint);
   }
 
-  .check-list {
-    display: grid;
-    gap: 0;
-    margin: clamp(34px, 4vw, 52px) 0 0;
-    padding: 0;
-    list-style: none;
-    border-top: 1px solid var(--line);
-  }
-
-  .check-list li {
-    position: relative;
-    padding: 13px 0 13px 26px;
+  .data-table td {
+    padding: 14px 16px 14px 0;
     border-bottom: 1px solid var(--line);
+    vertical-align: top;
     color: var(--ink-2);
-    font-size: 15.5px;
-    line-height: 1.5;
   }
 
-  .check-list li::before {
-    content: "";
-    position: absolute;
-    top: 21px;
-    left: 2px;
-    width: 7px;
-    height: 7px;
-    background: var(--signal);
+  .data-table tbody tr:last-child td {
+    border-bottom: 0;
   }
 
-  .limit-grid {
+  .data-table-dark th {
+    border-color: oklch(0.38 0.012 75);
+    color: oklch(0.64 0.01 82);
+  }
+
+  .data-table-dark td {
+    border-color: oklch(0.3 0.012 75);
+    color: oklch(0.84 0.01 86);
+  }
+
+  .cell-strong {
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  .data-table-dark .cell-strong {
+    color: var(--paper);
+  }
+
+  .cell-muted {
+    color: var(--muted);
+  }
+
+  .cell-signal {
+    color: var(--signal-text);
+  }
+
+  .cell-code a {
+    color: var(--signal-text);
+    white-space: nowrap;
+  }
+
+  .data-table-dark .cell-code a {
+    color: oklch(0.76 0.16 35);
+  }
+
+  .decision-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: clamp(36px, 5vw, 56px);
     border-top: 1px solid var(--line);
     border-left: 1px solid var(--line);
   }
 
-  .limit {
-    padding: clamp(22px, 3vw, 34px);
+  .decision {
+    padding: 22px 24px 28px;
     border-right: 1px solid var(--line);
     border-bottom: 1px solid var(--line);
   }
 
-  .limit h3 {
-    font-family: var(--serif);
-    font-size: clamp(23px, 2.4vw, 30px);
-    font-weight: 500;
-    line-height: 1.05;
-    letter-spacing: -0.03em;
+  .decision-num {
+    color: var(--signal-text);
+    margin-bottom: 18px;
   }
 
-  .limit p {
-    max-width: 44ch;
+  .decision h3 {
+    font-family: var(--serif);
+    font-size: 21px;
+    font-weight: 500;
+    line-height: 1.12;
+    letter-spacing: -0.025em;
+  }
+
+  .decision p:last-child {
     margin-top: 10px;
     color: var(--muted);
-    font-size: 15.5px;
+    font-size: 14.5px;
     line-height: 1.5;
   }
 
-  .case-cta {
-    background: var(--paper-2);
+  .entity-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     border-top: 1px solid var(--line);
+    border-left: 1px solid var(--line);
+  }
+
+  .entity-card {
+    padding: 24px 26px 30px;
+    background: var(--paper);
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .entity-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .entity-name {
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  .entity-role {
+    color: var(--signal-text);
+  }
+
+  .entity-states {
+    margin-top: 14px;
+    padding: 8px 10px;
+    background: var(--paper-2);
+    border: 1px solid var(--line);
+    color: var(--ink-2);
+  }
+
+  .entity-note {
+    margin-top: 14px;
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  /* Interactive Trace Player */
+  .trace-box {
+    border: 1px solid oklch(0.36 0.012 75);
+    background: oklch(0.15 0.012 70);
+  }
+
+  .trace-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+    padding: 14px 20px;
+    border-bottom: 1px solid oklch(0.3 0.012 75);
+  }
+
+  .trace-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    color: oklch(0.68 0.01 82);
+  }
+
+  .trace-controls {
+    display: flex;
+    gap: 8px;
+  }
+
+  .trace-nav {
+    padding: 6px 12px;
+    border: 1px solid oklch(0.38 0.012 75);
+    background: transparent;
+    color: var(--paper);
+    cursor: pointer;
+    transition: background 150ms var(--ease), border-color 150ms var(--ease);
+  }
+
+  .trace-nav:hover {
+    background: oklch(0.26 0.012 70);
+    border-color: oklch(0.72 0.18 35);
+  }
+
+  .trace-tabs {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    border-bottom: 1px solid oklch(0.3 0.012 75);
+  }
+
+  .trace-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding: 12px 14px;
+    border: 0;
+    border-right: 1px solid oklch(0.3 0.012 75);
+    background: transparent;
+    color: oklch(0.7 0.01 82);
+    cursor: pointer;
+    text-align: left;
+    transition: background 150ms var(--ease), color 150ms var(--ease);
+  }
+
+  .trace-tab:last-child {
+    border-right: 0;
+  }
+
+  .trace-tab.is-active {
+    background: oklch(0.23 0.014 70);
+    color: var(--paper);
+    box-shadow: inset 0 -2px 0 oklch(0.72 0.18 35);
+  }
+
+  .tab-res[data-result="transient_error"],
+  .tab-res[data-result="rate_limited"] {
+    color: oklch(0.76 0.16 35);
+  }
+
+  .trace-panel {
+    display: none;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.95fr);
+    gap: 28px 40px;
+    padding: clamp(22px, 3vw, 34px);
+  }
+
+  .trace-panel.is-active {
+    display: grid;
+  }
+
+  .trace-step-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    color: oklch(0.66 0.01 82);
+  }
+
+  .trace-actor {
+    color: oklch(0.76 0.16 35);
+  }
+
+  .trace-action {
+    margin-top: 14px;
+    font-family: var(--mono);
+    font-size: clamp(18px, 2vw, 24px);
+    font-weight: 500;
+    color: var(--paper);
+  }
+
+  .trace-detail {
+    margin-top: 14px;
+    max-width: 52ch;
+    color: oklch(0.82 0.01 86);
+    font-size: 16px;
+    line-height: 1.55;
+  }
+
+  .trace-state {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 16px;
+    border: 1px solid oklch(0.3 0.012 75);
+    background: oklch(0.18 0.012 70);
+  }
+
+  .trace-state dt {
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: oklch(0.62 0.01 82);
+  }
+
+  .trace-state dd {
+    margin-top: 4px;
+    color: var(--paper);
+  }
+
+  .reliability-note {
+    margin-top: 28px;
+    padding: 20px 24px;
+    border-left: 2px solid oklch(0.72 0.18 35);
+    background: oklch(0.16 0.012 70);
+  }
+
+  .reliability-note p:first-child {
+    color: oklch(0.76 0.16 35);
+    margin-bottom: 8px;
+  }
+
+  .reliability-note p:last-child {
+    color: oklch(0.82 0.01 86);
+    font-size: 15px;
+    line-height: 1.52;
+    max-width: 68ch;
+  }
+
+  .change-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid var(--line);
+    border-left: 1px solid var(--line);
+  }
+
+  .change-card {
+    padding: 24px 24px 30px;
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .change-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    color: var(--faint);
+    margin-bottom: 18px;
+  }
+
+  .change-code {
+    color: var(--signal-text);
+  }
+
+  .change-card h3 {
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 500;
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+  }
+
+  .change-sub {
+    margin-top: 18px;
+    margin-bottom: 8px;
+    color: var(--faint);
+  }
+
+  .change-card ul {
+    margin: 0;
+    padding-left: 18px;
+    display: grid;
+    gap: 6px;
+    color: var(--ink-2);
+    font-size: 14.5px;
+    line-height: 1.48;
+  }
+
+  .change-stable {
+    color: var(--muted);
+  }
+
+  .ci-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 32px;
+    padding: 18px 20px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+  }
+
+  .ci-strip div {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .ci-k {
+    color: var(--faint);
+  }
+
+  .dx-block {
+    margin-top: 28px;
+    padding: 20px 24px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+  }
+
+  .dx-kicker {
+    color: var(--signal-text);
+    margin-bottom: 8px;
+  }
+
+  .dx-block p:last-child {
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.52;
+    max-width: 68ch;
+  }
+
+  .tradeoff-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0;
+    margin-top: 36px;
+    border-top: 1px solid var(--line);
+    border-left: 1px solid var(--line);
+  }
+
+  .tradeoff {
+    padding: 24px 26px 30px;
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .tradeoff h3 {
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 500;
+    line-height: 1.12;
+    letter-spacing: -0.025em;
+  }
+
+  .tradeoff p {
+    margin-top: 10px;
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.52;
+  }
+
+  .case-cta {
+    padding-block: clamp(56px, 8vw, 100px);
+    background: var(--ink);
+    color: var(--paper);
   }
 
   .case-cta-inner {
     display: grid;
     grid-template-columns: minmax(0, 1.2fr) auto;
-    gap: 32px 64px;
     align-items: end;
-    padding-block: clamp(56px, 8vw, 100px);
+    gap: 28px 48px;
+  }
+
+  .case-cta .case-label {
+    color: oklch(0.64 0.01 82);
+    border-color: oklch(0.33 0.012 75);
+    margin-bottom: 20px;
   }
 
   .case-cta h2 {
-    max-width: 26ch;
-    margin-top: 18px;
+    max-width: 22ch;
     font-family: var(--serif);
-    font-size: clamp(34px, 4.6vw, 58px);
+    font-size: clamp(30px, 4.5vw, 54px);
     font-weight: 500;
-    line-height: 0.98;
-    letter-spacing: -0.045em;
+    line-height: 1.02;
+    letter-spacing: -0.04em;
   }
 
   .case-cta-actions {
     display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 14px;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px 24px;
   }
 
   .case-button-light {
-    background: var(--signal-text);
+    background: var(--paper);
+    color: var(--ink);
   }
 
   .case-button-light:hover {
-    background: var(--ink);
+    background: oklch(0.72 0.18 35);
+    color: var(--ink);
   }
 
-  @media (max-width: 980px) {
-    .case-meta {
+  .case-cta .case-text-link {
+    color: oklch(0.76 0.01 82);
+  }
+
+  @media (max-width: 960px) {
+    .case-meta,
+    .decision-grid,
+    .change-grid,
+    .ci-strip {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .case-meta div:nth-child(3) {
-      padding-left: 0;
-      border-left: 0;
-    }
-
-    .case-meta div:nth-child(n + 3) {
-      margin-top: 18px;
-      padding-top: 14px;
-      border-top: 1px solid var(--line);
-    }
-
-    .task-grid {
+    .entity-grid,
+    .tradeoff-grid,
+    .trace-panel,
+    .case-cta-inner {
       grid-template-columns: 1fr;
-      gap: 30px;
     }
 
-    .flow-list {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .arch-notes {
-      grid-template-columns: 1fr;
-      gap: 22px;
-    }
-
-    .screen-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 28px 20px;
-    }
-
-    .numbers {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .number:nth-child(3) {
-      padding-left: 0;
-      border-left: 0;
-    }
-
-    .number:nth-child(n + 3) {
-      margin-top: 20px;
-      padding-top: 16px;
-      border-top: 1px solid var(--line);
+    .trace-tabs {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
 
-  @media (max-width: 720px) {
-    .case-section-head {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 14px;
-    }
-
-    .case-title {
-      font-size: clamp(44px, 12vw, 64px);
-    }
-
-    .case-meta {
+  @media (max-width: 600px) {
+    .case-meta,
+    .decision-grid,
+    .change-grid,
+    .ci-strip,
+    .trace-tabs {
       grid-template-columns: 1fr;
     }
 
     .case-meta div {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 18px;
-      padding: 11px 0;
+      padding-left: 0;
       border-left: 0;
       border-top: 1px solid var(--line);
     }
 
     .case-meta div:first-child {
       border-top: 0;
-    }
-
-    .case-meta div:nth-child(n + 3) {
-      margin-top: 0;
-      padding-top: 11px;
-    }
-
-    .case-meta dd {
-      margin: 0;
-      text-align: right;
-    }
-
-    .flow-list {
-      grid-template-columns: 1fr;
-    }
-
-    .feature-grid,
-    .limit-grid {
-      grid-template-columns: 1fr;
-    }
-
-    .arch-row {
-      grid-template-columns: 1fr;
-      gap: 10px;
-    }
-
-    .screen-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 22px 14px;
-    }
-
-    .screen figcaption {
-      font-size: 13px;
-    }
-
-    .case-cta-inner {
-      grid-template-columns: 1fr;
-      align-items: start;
-    }
-  }
-
-  @media (max-width: 440px) {
-    .screen-grid {
-      grid-template-columns: 1fr;
-    }
-
-    .numbers {
-      grid-template-columns: 1fr;
-    }
-
-    .number {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 18px;
-      margin-top: 0;
-      padding: 12px 0;
-      border-left: 0;
-      border-top: 1px solid var(--line);
-    }
-
-    .number:first-child {
-      border-top: 0;
-    }
-
-    .number:nth-child(n + 3) {
-      margin-top: 0;
-      padding-top: 12px;
-    }
-
-    .number-label,
-    .number-note {
-      margin: 0;
-      text-align: right;
-    }
-
-    .number-value {
-      font-size: 34px;
     }
   }
 </style>
